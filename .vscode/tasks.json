@@ -1,0 +1,36 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Dev: Fresh Start (clear cache + run)",
+			"type": "shell",
+			"command": "cd front && rm -rf node_modules/.vite && npx vite --host",
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Kill port 5173",
+			"type": "shell",
+			"command": "cmd /c \"for /f tokens^=5 %a in ('netstat -ano ^| findstr :5173') do taskkill /F /PID %a 2>nul\" & echo Done killing 5173",
+			"isBackground": false
+		},
+		{
+			"label": "Dev Server (fresh)",
+			"type": "shell",
+			"command": "cd front && rm -rf node_modules/.vite && npm run dev",
+			"isBackground": true
+		},
+		{
+			"label": "Kill ports 5173-5174",
+			"type": "shell",
+			"command": "npx kill-port 5173 5174 && echo Ports cleared",
+			"isBackground": false
+		},
+		{
+			"label": "Dev Server (5173 clean)",
+			"type": "shell",
+			"command": "cd front && rm -rf node_modules/.vite && npm run dev",
+			"isBackground": true
+		}
+	]
+}

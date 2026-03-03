@@ -1,0 +1,57 @@
+import type { LucideIcon } from 'lucide-react';
+
+// ── Chat ───────────────────────────────────────────────────────────
+
+export interface ChatMessage {
+  id: string;
+  role: 'ai' | 'user';
+  text: string;
+}
+
+// ── Lesson Configuration ───────────────────────────────────────────
+
+export interface LessonConfig {
+  level: string;
+  topic: string;
+  duration: number;
+}
+
+// ── Settings ───────────────────────────────────────────────────────
+
+export type SpeechSpeed = 'slow' | 'normal' | 'fast';
+
+export interface LessonSettings {
+  speed: SpeechSpeed;
+  autoListen: boolean;
+  showTranslation: boolean;
+  language: string;
+}
+
+// ── Topic Selection ────────────────────────────────────────────────
+
+export interface Level {
+  code: string;
+  label: string;
+  description: string;
+}
+
+export interface TopicCategory {
+  category: string;
+  subtitle: string;
+  icon: LucideIcon;
+  topics: string[];
+}
+
+// ── Help Panel ─────────────────────────────────────────────────────
+
+export interface VocabularyItem {
+  word: string;
+  translation: string;
+}
+
+// ── Validation ─────────────────────────────────────────────────────
+
+export interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+}

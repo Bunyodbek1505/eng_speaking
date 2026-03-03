@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+/* ── Base design tokens ─────────────────────────────────────────── */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    @apply border-gray-200;
+  }
+
+  body {
+    @apply bg-white text-gray-900 antialiased;
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 1;
+  }
+}
+
+/* ── Waveform animation ─────────────────────────────────────────── */
+@keyframes waveform {
+  0% {
+    transform: scaleY(0.4);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(0.6);
+  }
+}
+
+/* Prevent waveform bars from triggering scroll via transform overflow */
+.waveform-container {
+  overflow: hidden;
+}
