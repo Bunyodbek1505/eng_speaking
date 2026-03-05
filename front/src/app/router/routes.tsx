@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { Navigate } from 'react-router-dom';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { FullPageLoader } from '@/components/FullPageLoader';
+import { ProtectedRoute } from './ProtectedRoute';
 
+const HomePage = lazy(() => import('@/pages/home'));
 const LoginPage = lazy(() => import('@/pages/login'));
 const LessonPage = lazy(() => import('@/pages/lessonPage'));
 const NotFoundPage = lazy(() => import('@/pages/not-found'));
@@ -16,7 +17,13 @@ const wrap = (Component: React.ComponentType) => (
 );
 
 export const routes: RouteObject[] = [
-  // Auth routes (login, register, etc.)
+  // Public home
+  {
+    index: true,
+    element: wrap(HomePage),
+  },
+
+  // Auth routes
   {
     element: <AuthLayout />,
     errorElement: <ErrorPage />,
@@ -28,16 +35,10 @@ export const routes: RouteObject[] = [
     ],
   },
 
-  // Redirect root to lesson
-  {
-    index: true,
-    element: <Navigate to="/lesson" replace />,
-  },
-
-  // Lesson — full-screen page (no sidebar layout)
+  // Lesson — protected
   {
     path: '/lesson',
-    element: wrap(LessonPage),
+    element: <ProtectedRoute>{wrap(LessonPage)}</ProtectedRoute>,
     errorElement: <ErrorPage />,
   },
 

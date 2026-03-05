@@ -55,3 +55,20 @@ export interface ValidationResult {
   isValid: boolean;
   errors: string[];
 }
+
+// ── API Response Types ─────────────────────────────────────────────
+
+export interface StartLessonResponse {
+  sessionId: string;
+  expiresAt: string;
+}
+
+export interface MessageResponse {
+  reply: string;
+  mode: 'normal';
+}
+
+export interface HelpResponse {
+  helpText: string;
+  mode: 'help';
+}

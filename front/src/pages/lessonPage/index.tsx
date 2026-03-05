@@ -11,6 +11,7 @@ export default function LessonPage() {
     timer,
     handleStartLesson,
     handleEndLesson,
+    handleSendText,
   } = useLessonPage();
 
   if (phase === 'select') {
@@ -23,5 +24,12 @@ export default function LessonPage() {
     );
   }
 
-  return <LessonView lesson={lesson} timer={timer} onEndLesson={handleEndLesson} />;
+  return (
+    <LessonView
+      lesson={lesson}
+      timer={timer}
+      onEndLesson={handleEndLesson}
+      onSendText={handleSendText}
+    />
+  );
 }

@@ -4,7 +4,6 @@ import { ChatArea } from './ChatArea';
 import { HelpPanel } from './HelpPanel';
 import { BottomControls } from './BottomControls';
 import { SettingsPanel } from './SettingsPanel';
-import { DEMO_SUGGESTIONS, DEMO_VOCABULARY, DEMO_TIP } from '../constants/lesson';
 import type { useLessonState } from '../hooks/useLessonState';
 import type { useTimer } from '../hooks/useTimer';
 
@@ -12,9 +11,10 @@ interface LessonViewProps {
   lesson: ReturnType<typeof useLessonState>;
   timer: ReturnType<typeof useTimer>;
   onEndLesson: () => void;
+  onSendText: (text: string) => void;
 }
 
-export function LessonView({ lesson, timer, onEndLesson }: LessonViewProps) {
+export function LessonView({ lesson, timer, onEndLesson, onSendText }: LessonViewProps) {
   return (
     <div className="flex h-screen overflow-hidden bg-slate-950">
       {/* ── Left Sidebar ── */}
@@ -50,21 +50,24 @@ export function LessonView({ lesson, timer, onEndLesson }: LessonViewProps) {
           <HelpPanel
             open={lesson.helpOpen}
             onClose={() => lesson.setHelpOpen(false)}
-            suggestions={DEMO_SUGGESTIONS}
-            vocabulary={DEMO_VOCABULARY}
-            tip={DEMO_TIP}
+            helpText={lesson.helpText}
+            isLoading={lesson.helpLoading}
           />
         </div>
 
         {/* Bottom controls */}
         <BottomControls
           isListening={lesson.isListening}
+          isSending={lesson.isSending}
           isPaused={timer.isPaused}
           timeLeft={timer.formatted}
+          showTextInput={lesson.showTextInput}
           onMicToggle={lesson.toggleMic}
           onPauseToggle={timer.toggle}
           onHelpToggle={lesson.toggleHelp}
           onEndLesson={onEndLesson}
+          onToggleTextInput={lesson.toggleTextInput}
+          onSendText={onSendText}
         />
       </div>
 

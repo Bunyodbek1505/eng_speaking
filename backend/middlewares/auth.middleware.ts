@@ -18,7 +18,7 @@ export const authenticate = (
   try {
     const authHeader = req.headers["authorization"];
     if (!authHeader?.startsWith("Bearer ")) {
-      throw new AppError("No token provided", 401, "UNAUTHORIZED");
+      throw new AppError("Avtorizatsiya tokeni topilmadi", 401, "UNAUTHORIZED");
     }
 
     const token = authHeader.slice(7);
@@ -26,6 +26,8 @@ export const authenticate = (
     req.user = { sub: payload.sub, email: payload.email };
     next();
   } catch {
-    next(new AppError("Invalid or expired token", 401, "UNAUTHORIZED"));
+    next(
+      new AppError("Token yaroqsiz yoki muddati o'tgan", 401, "UNAUTHORIZED"),
+    );
   }
 };

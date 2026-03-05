@@ -1,15 +1,13 @@
-import { X } from 'lucide-react';
-import type { VocabularyItem } from '../types/lesson';
+import { X, Loader2 } from 'lucide-react';
 
 interface HelpPanelProps {
   open: boolean;
   onClose: () => void;
-  suggestions: string[];
-  vocabulary: VocabularyItem[];
-  tip: string;
+  helpText?: string | null;
+  isLoading?: boolean;
 }
 
-export function HelpPanel({ open, onClose, suggestions, vocabulary, tip }: HelpPanelProps) {
+export function HelpPanel({ open, onClose, helpText, isLoading }: HelpPanelProps) {
   if (!open) return null;
 
   return (
@@ -21,7 +19,7 @@ export function HelpPanel({ open, onClose, suggestions, vocabulary, tip }: HelpP
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <h2 className="flex items-center gap-2 text-base font-bold text-emerald-400">
-            <span className="text-lg">ðŸ’¡</span> HELP
+            <span className="text-lg">í²¡</span> HELP
           </h2>
           <button
             onClick={onClose}
@@ -31,44 +29,23 @@ export function HelpPanel({ open, onClose, suggestions, vocabulary, tip }: HelpP
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto p-4">
-          {/* Suggestions */}
-          <div>
-            <h3 className="mb-2 text-sm font-semibold text-slate-200">You can say:</h3>
-            <div className="space-y-2">
-              {suggestions.map((s, i) => (
-                <p key={i} className="rounded-lg bg-white/5 px-3 py-2 text-sm text-sky-200 italic">
-                  {s}
-                </p>
-              ))}
+        <div className="flex-1 overflow-y-auto p-4">
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
+              <p className="text-xs text-slate-500">Getting help from AIâ€¦</p>
             </div>
-          </div>
-
-          {/* Vocabulary */}
-          {vocabulary.length > 0 && (
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-200">Vocabulary hints:</h3>
-              <div className="space-y-1.5">
-                {vocabulary.map((v, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm">
-                    <span className="text-sky-400">â–º</span>
-                    <span className="font-bold text-white">{v.word}</span>
-                    <span className="text-slate-400">=</span>
-                    <span className="text-slate-300">{v.translation}</span>
-                  </div>
-                ))}
-              </div>
+          ) : helpText ? (
+            <div
+              className="text-sm leading-relaxed text-slate-200"
+              style={{ whiteSpace: 'pre-line' }}
+            >
+              {helpText}
             </div>
-          )}
-
-          {/* Tip */}
-          {tip && (
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-200">Tip:</h3>
-              <p className="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
-                {tip}
-              </p>
-            </div>
+          ) : (
+            <p className="py-8 text-center text-sm text-slate-500">
+              Press the í²¡ button to get help from AI.
+            </p>
           )}
         </div>
       </aside>

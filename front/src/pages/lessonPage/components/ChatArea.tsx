@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Volume2 } from 'lucide-react';
 import { BotAvatar } from './BotAvatar';
 import { Waveform } from './Waveform';
 import { cn } from '@/lib/utils';
+import { speakText } from '../utils/speech';
 import type { ChatMessage } from '../types/lesson';
 
 interface ChatAreaProps {
@@ -11,10 +13,20 @@ interface ChatAreaProps {
 
 export function ChatArea({ messages, isListening }: ChatAreaProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  const handleSpeak = async (msg: ChatMessage) => {
+    setPlayingId(msg.id);
+    try {
+      await speakText(msg.text);
+    } finally {
+      setPlayingId(null);
+    }
+  };
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-slate-950">
@@ -48,11 +60,22 @@ export function ChatArea({ messages, isListening }: ChatAreaProps) {
                 {msg.text}
               </div>
               {msg.role === 'ai' && (
-                <div className="mt-2 flex gap-2">
-                  <button className="rounded-md border border-slate-600 bg-transparent px-3 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white">
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    onClick={() => handleSpeak(msg)}
+                    disabled={playingId === msg.id}
+                    className={cn(
+                      'flex items-center gap-1 rounded-md border border-slate-600 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-sky-500 hover:text-sky-400',
+                      playingId === msg.id && 'animate-pulse border-sky-500 text-sky-400',
+                    )}
+                  >
+                    <Volume2 className="h-3 w-3" />
+                    {playingId === msg.id ? 'Speaking…' : 'Listen'}
+                  </button>
+                  <button className="rounded-md border border-slate-600 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white">
                     Translate
                   </button>
-                  <button className="rounded-md border border-slate-600 bg-transparent px-3 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white">
+                  <button className="rounded-md border border-slate-600 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white">
                     Explanation
                   </button>
                 </div>

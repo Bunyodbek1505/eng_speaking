@@ -3,7 +3,9 @@ import rateLimit from "express-rate-limit";
 import {
   registerController,
   loginController,
+  meController,
 } from "../controllers/auth.controller";
+import { authenticate } from "../middlewares/auth.middleware";
 
 const router = Router();
 
@@ -23,5 +25,8 @@ router.post("/register", authLimiter, registerController);
 
 // POST /api/auth/login
 router.post("/login", authLimiter, loginController);
+
+// GET /api/auth/me  — requires valid JWT
+router.get("/me", authenticate, meController);
 
 export default router;

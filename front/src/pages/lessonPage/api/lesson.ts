@@ -1,0 +1,66 @@
+import { http } from '@/lib/http';
+
+// ── Payload / Response types ─────────────────────────────────
+
+export interface StartLessonPayload {
+  language: string;
+  level: string;
+  role: string;
+  topic: string;
+  durationMin: number;
+}
+
+export interface StartLessonResult {
+  sessionId: string;
+  expiresAt: string;
+}
+
+export interface MessageResult {
+  reply: string;
+  mode: 'normal';
+}
+
+export interface HelpResult {
+  helpText: string;
+  mode: 'help';
+}
+
+// ── API functions ────────────────────────────────────────────
+
+export async function startLessonApi(
+  payload: StartLessonPayload,
+): Promise<StartLessonResult> {
+  const res = await http.post<{ ok: boolean; data: StartLessonResult }>(
+    'lessons/start',
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function sendMessageApi(
+  sessionId: string,
+  text: string,
+): Promise<MessageResult> {
+  const res = await http.post<{ ok: boolean; data: MessageResult }>(
+    `lessons/${sessionId}/message`,
+    { text },
+    { timeout: 30_000 },
+  );
+  return res.data.data;
+}
+
+export async function sendHelpApi(
+  sessionId: string,
+  stuckOn?: string,
+): Promise<HelpResult> {
+  const res = await http.post<{ ok: boolean; data: HelpResult }>(
+    `lessons/${sessionId}/help`,
+    { stuckOn },
+    { timeout: 30_000 },
+  );
+  return res.data.data;
+}
+
+export async function endLessonApi(sessionId: string): Promise<void> {
+  await http.post(`lessons/${sessionId}/end`);
+}

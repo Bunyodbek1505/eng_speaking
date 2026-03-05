@@ -18,7 +18,7 @@ export function LevelSidebar({
   onRemoveTopic,
 }: LevelSidebarProps) {
   return (
-    <aside className="hidden w-65 shrink-0 flex-col overflow-hidden border-r border-slate-700/50 bg-slate-900 xl:flex">
+    <aside className="hidden w-70 shrink-0 flex-col overflow-hidden border-r border-slate-700/50 bg-slate-900 xl:flex">
       {/* Logo */}
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-slate-700/50 px-4">
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600">

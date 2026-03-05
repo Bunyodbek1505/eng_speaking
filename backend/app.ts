@@ -2,6 +2,7 @@ import express, { Request, Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import authRoutes from "./routes/auth.routes";
+import lessonRoutes from "./routes/lesson.routes";
 import { errorHandler } from "./utils/errors";
 
 const app = express();
@@ -22,6 +23,7 @@ app.get("/api", (_req: Request, res: Response) => {
 
 // ── Routes ────────────────────────────────────────────────────
 app.use("/api/auth", authRoutes);
+app.use("/api/lessons", lessonRoutes);
 
 // ── Global error handler (must be last) ──────────────────────
 app.use(errorHandler);

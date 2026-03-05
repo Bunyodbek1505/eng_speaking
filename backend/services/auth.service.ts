@@ -12,9 +12,16 @@ export interface AuthResult {
 export const register = async (input: RegisterInput): Promise<AuthResult> => {
   const { email, password, name } = input;
 
-  const existing = await UserModel.findOne({ email });
+  // 1️⃣  Email allaqachon ro'yxatdan o'tganmi tekshirish
+  const existing = await UserModel.findOne({
+    email: email.toLowerCase().trim(),
+  });
   if (existing) {
-    throw new AppError("Email already in use", 409, "EMAIL_TAKEN");
+    throw new AppError(
+      "Bu email allaqachon ro'yxatdan o'tgan",
+      409,
+      "EMAIL_TAKEN",
+    );
   }
 
   const passwordHash = await hashPassword(password);
@@ -40,16 +47,30 @@ export const register = async (input: RegisterInput): Promise<AuthResult> => {
 export const login = async (input: LoginInput): Promise<AuthResult> => {
   const { email, password } = input;
 
-  const existing = await UserModel.findOne({ email });
+  // 1️⃣  DB dan foydalanuvchini qidirish
+  const existing = await UserModel.findOne({
+    email: email.toLowerCase().trim(),
+  });
   if (!existing) {
-    throw new AppError("Invalid credentials", 401, "INVALID_CREDENTIALS");
+    // Foydalanuvchi topilmadi — xavfsizlik uchun bir xil xabar berish
+    throw new AppError(
+      "Email yoki parol noto'g'ri",
+      401,
+      "INVALID_CREDENTIALS",
+    );
   }
 
+  // 2️⃣  Parolni tekshirish
   const valid = await comparePassword(password, existing.passwordHash);
   if (!valid) {
-    throw new AppError("Invalid credentials", 401, "INVALID_CREDENTIALS");
+    throw new AppError(
+      "Email yoki parol noto'g'ri",
+      401,
+      "INVALID_CREDENTIALS",
+    );
   }
 
+  // 3️⃣  Muvaffaqiyatli kirish — oxirgi login vaqtini yangilash
   existing.lastLoginAt = new Date();
   await existing.save();
 
