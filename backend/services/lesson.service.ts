@@ -60,6 +60,19 @@ export const startLesson = async (
   return { sessionId, expiresAt: expires.toISOString() };
 };
 
+// ─── Token limits per level (shorter = more natural voice conversation) ──
+const getMaxTokensForLevel = (level: string): number => {
+  switch (level) {
+    case "A1": return 60;
+    case "A2": return 80;
+    case "B1": return 120;
+    case "B2": return 150;
+    case "C1": return 180;
+    case "C2": return 200;
+    default: return 100;
+  }
+};
+
 // ─── Message ─────────────────────────────────────────────────
 
 export interface MessageResult {
@@ -77,9 +90,10 @@ export const sendMessage = async (
   // Push user turn into context
   memoryStore.pushTurn(sessionId, { sender: "user", text });
 
-  // Build prompt and call Groq
+  // Build prompt and call Groq — limit tokens based on level
+  const maxTokens = getMaxTokensForLevel(session.level);
   const messages = buildNormalMessages(session, text);
-  const reply = await generateReply(messages);
+  const reply = await generateReply(messages, { maxTokens });
 
   // Push AI reply into context
   memoryStore.pushTurn(sessionId, { sender: "ai", text: reply });
@@ -102,7 +116,7 @@ export const sendHelp = async (
   const session = getValidSession(userId, sessionId);
 
   const messages = buildHelpMessages(session, stuckOn);
-  const helpText = await generateReply(messages);
+  const helpText = await generateReply(messages, { maxTokens: 250 });
 
   // Help responses are NOT added to context (ephemeral within ephemeral)
   return { helpText, mode: "help" };

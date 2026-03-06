@@ -219,3 +219,34 @@ export function preloadVoices(): void {
     }
   });
 }
+
+/**
+ * Request microphone permission explicitly.
+ * Call this synchronously from a user gesture to avoid browser blocking.
+ * Returns true if permission granted, false otherwise.
+ */
+export async function requestMicrophonePermission(): Promise<boolean> {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // Got permission - stop all tracks immediately
+    stream.getTracks().forEach(track => track.stop());
+    console.info('[Microphone] Permission granted');
+    return true;
+  } catch (error) {
+    console.error('[Microphone] Permission denied or error:', error);
+    return false;
+  }
+}
+
+/**
+ * Check if microphone permission is already granted.
+ */
+export async function checkMicrophonePermission(): Promise<'granted' | 'denied' | 'prompt'> {
+  if (!navigator.permissions) return 'prompt';
+  try {
+    const result = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+    return result.state as 'granted' | 'denied' | 'prompt';
+  } catch {
+    return 'prompt';
+  }
+}

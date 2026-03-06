@@ -47,16 +47,16 @@ export function useLessonState() {
       setMessages([]);
       setPhase('lesson');
 
-      // Get initial AI greeting
+      // Get initial AI greeting — short, natural opening
       try {
         setIsSending(true);
         isSendingRef.current = true;
         const greeting = await sendMessageApi(
           result.sessionId,
-          "Hello! Let's start our lesson.",
+          "Hi!",
         );
         setMessages([
-          { id: nextId(), role: 'user', text: "Hello! Let's start our lesson." },
+          { id: nextId(), role: 'user', text: 'Hi!' },
           { id: nextId(), role: 'ai', text: greeting.reply },
         ]);
       } catch {
@@ -95,13 +95,15 @@ export function useLessonState() {
           { id: nextId(), role: 'ai', text: res.reply },
         ]);
         return res.reply;
-      } catch {
+      } catch (err) {
+        console.error('[LessonState] Message send failed:', err);
+        const errorMsg = err instanceof Error ? err.message : 'Connection error';
         setMessages((prev) => [
           ...prev,
           {
             id: nextId(),
             role: 'ai',
-            text: '\u26a0\ufe0f Connection error. Please try again.',
+            text: `⚠️ ${errorMsg}. Please try again.`,
           },
         ]);
         return null;
@@ -175,6 +177,7 @@ export function useLessonState() {
     settingsOpen,
     settings,
     showTextInput,
+    setIsListening,
     setSettingsOpen,
     setSettings,
     setHelpOpen,

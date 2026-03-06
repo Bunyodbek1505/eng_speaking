@@ -1,11 +1,20 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useLessonState } from './useLessonState';
 import { useTimer } from './useTimer';
-import { speakText, cancelSpeech, preloadVoices, unlockTTS } from '../utils/speech';
+import {
+  speakText,
+  cancelSpeech,
+  preloadVoices,
+  unlockTTS,
+  requestMicrophonePermission
+} from '../utils/speech';
+import { checkBrowserSupport, getFeatureErrorMessage, logBrowserInfo } from '../utils/browserCheck';
 import type { LessonConfig } from '../types/lesson';
 
 // Preload TTS voices as early as possible
 preloadVoices();
+// Log browser compatibility info
+logBrowserInfo();
 
 export type Section = 'dashboard' | 'lessons' | 'tutors';
 
@@ -24,6 +33,7 @@ export function useLessonPage() {
   // ── Refs for speech coordination (avoid stale closures) ─────
   const recRef = useRef<any>(null);
   const processingRef = useRef(false);
+  const speakingRef = useRef(false);          // ← NEW: true while TTS is playing
   const listeningRef = useRef(false);
   const sendRef = useRef(lesson.sendMessage);
   const rateRef = useRef(1.0);
@@ -31,6 +41,44 @@ export function useLessonPage() {
   listeningRef.current = lesson.isListening;
   sendRef.current = lesson.sendMessage;
   rateRef.current = SPEED_MAP[lesson.settings.speed] ?? 1.0;
+
+  /** Stop recognition to prevent TTS feedback loop */
+  const stopRecognition = () => {
+    if (recRef.current) {
+      try {
+        console.log('[Speech] Stopping recognition (TTS about to play)');
+        recRef.current.stop();
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+
+  /** Restart recognition after TTS is done */
+  const restartRecognition = () => {
+    // Check current ref values (not stale closure)
+    const canRestart = listeningRef.current &&
+      recRef.current &&
+      !speakingRef.current &&
+      !processingRef.current;
+
+    console.log('[Speech] Restart check:', {
+      listening: listeningRef.current,
+      hasRec: !!recRef.current,
+      speaking: speakingRef.current,
+      processing: processingRef.current,
+      canRestart,
+    });
+
+    if (canRestart) {
+      try {
+        console.log('[Speech] Restarting recognition');
+        recRef.current.start();
+      } catch (err) {
+        console.warn('[Speech] Failed to restart:', err);
+      }
+    }
+  };
 
   // ── Speech Recognition Lifecycle ────────────────────────────
   useEffect(() => {
@@ -47,7 +95,12 @@ export function useLessonPage() {
     }
 
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) return;
+    if (!SR) {
+      console.error('[SpeechRecognition] Brauzer Speech Recognition ni qo\'llab-quvvatlamaydi!');
+      alert('❌ Sizning brauzeringiz ovozli tanishni qo\'llab-quvvatlamaydi. Chrome, Edge yoki Safari ishlatishga harakat qiling.');
+      lesson.setIsListening(false);
+      return;
+    }
 
     const rec = new SR();
     rec.continuous = true;
@@ -56,35 +109,47 @@ export function useLessonPage() {
     recRef.current = rec;
 
     rec.onresult = async (e: any) => {
-      // Ignore while processing a previous result or while TTS is speaking
-      if (processingRef.current) return;
+      // Block results while processing a previous turn OR while TTS is playing
+      if (processingRef.current || speakingRef.current) {
+        console.log('[Speech] Blocked result - processing:', processingRef.current, 'speaking:', speakingRef.current);
+        return;
+      }
 
       for (let i = e.resultIndex; i < e.results.length; i++) {
         if (!e.results[i].isFinal) continue;
         const text = e.results[i][0].transcript.trim();
         if (!text) continue;
 
+        console.log('[Speech] 🎤 User said:', text);
         processingRef.current = true;
 
+        // ⛔ STOP mic immediately so it doesn't pick up TTS audio
+        stopRecognition();
+
         // Send to AI and speak reply.
-        // Do NOT call rec.stop() here — on mobile that triggers a new
-        // permission dialog on every turn. Keep the session alive.
         const reply = await sendRef.current(text);
         if (reply) {
+          console.log('[Speech] 🤖 AI replied:', reply);
+          speakingRef.current = true;
           await speakText(reply, 'en-US', rateRef.current);
+          // Buffer: wait for lingering speaker audio to dissipate + allow echoes to fade
+          await new Promise((r) => setTimeout(r, 800));
+          speakingRef.current = false;
         }
 
         processingRef.current = false;
+
+        // ✅ Restart mic AFTER TTS is fully done + buffer
+        restartRecognition();
         break;
       }
     };
 
     rec.onend = () => {
-      // Recognition ended unexpectedly (network, battery saver, etc.).
-      // Restart only if we're still supposed to be listening and not processing.
-      if (listeningRef.current && !processingRef.current) {
+      // Restart only if NOT processing and NOT speaking TTS
+      if (listeningRef.current && !processingRef.current && !speakingRef.current) {
         setTimeout(() => {
-          if (listeningRef.current && !processingRef.current && recRef.current === rec) {
+          if (listeningRef.current && !processingRef.current && !speakingRef.current && recRef.current === rec) {
             try {
               rec.start();
             } catch {
@@ -98,11 +163,28 @@ export function useLessonPage() {
     rec.onerror = (ev: any) => {
       if (ev.error === 'not-allowed') {
         // User denied mic permission — stop trying
-        console.warn('[SpeechRecognition] Microphone permission denied');
+        console.error('[SpeechRecognition] Mikropon ruxsati berilmadi!');
+        lesson.setIsListening(false);
+        alert('🎤 Mikrofon ruxsati berilmadi. Iltimos, brauzer sozlamalaridan ruxsat bering.');
         return;
       }
-      if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
-        console.warn('[SpeechRecognition]', ev.error);
+      if (ev.error === 'no-speech') {
+        // No speech detected - this is normal, just restart
+        console.log('[SpeechRecognition] Gapirish aniqlanmadi, kutish davom etmoqda...');
+        return;
+      }
+      if (ev.error === 'audio-capture') {
+        console.error('[SpeechRecognition] Mikrofon audio olishda xatolik');
+        lesson.setIsListening(false);
+        alert('🎤 Mikrofon bilan muammo. Qurilma ulanganini va ishlab turganini tekshiring.');
+        return;
+      }
+      if (ev.error === 'network') {
+        console.error('[SpeechRecognition] Tarmoq xatoligi - speech recognition offline ishlamaydi');
+        return;
+      }
+      if (ev.error !== 'aborted') {
+        console.warn('[SpeechRecognition] Xatolik:', ev.error, ev.message);
       }
     };
 
@@ -130,7 +212,20 @@ export function useLessonPage() {
     const last = lesson.messages[lesson.messages.length - 1];
     if (last.role === 'ai') {
       greetingSpoken.current = true;
-      speakText(last.text, 'en-US', rateRef.current);
+
+      // ⛔ Stop mic BEFORE speaking the greeting to prevent feedback loop
+      console.log('[Speech] 🎙️ Playing AI greeting');
+      speakingRef.current = true;
+      stopRecognition();
+
+      speakText(last.text, 'en-US', rateRef.current)
+        .then(() => new Promise((r) => setTimeout(r, 800))) // buffer for echo dissipation
+        .then(() => {
+          speakingRef.current = false;
+          console.log('[Speech] ✅ Greeting done, ready to listen');
+          // ✅ Now it's safe to start listening
+          restartRecognition();
+        });
     }
   }, [lesson.phase, lesson.messages]);
 
@@ -142,12 +237,29 @@ export function useLessonPage() {
 
   const handleStartLesson = useCallback(
     async (config: LessonConfig) => {
+      // Check browser support first
+      const support = checkBrowserSupport();
+      const errorMsg = getFeatureErrorMessage(support);
+      if (errorMsg) {
+        alert(errorMsg);
+        return;
+      }
+
       // ⚡ Unlock TTS synchronously inside the user gesture.
       // Mobile browsers (iOS Safari, Android Chrome) block speechSynthesis
       // unless the very first speak() call happens within a user gesture.
       // This silent utterance "unlocks" audio for the entire session.
       unlockTTS();
       cancelSpeech();
+
+      // Request microphone permission synchronously within user gesture
+      const micGranted = await requestMicrophonePermission();
+      if (!micGranted) {
+        console.error('Microphone permission required for voice lessons');
+        alert('🎤 Mikrofon ruxsati kerak! Iltimos, brauzerdagi sozlamalardan mikrofon ruxsatini yoqing.');
+        return;
+      }
+
       setIsStarting(true);
       try {
         const seconds = await lesson.startLesson(config);
@@ -182,31 +294,25 @@ export function useLessonPage() {
     async (text: string) => {
       if (!text.trim()) return;
 
-      // Pause recognition while sending
+      console.log('[Speech] 💬 Text input sent:', text);
+      // ⛔ Stop recognition while sending + TTS
       processingRef.current = true;
-      if (recRef.current) {
-        try {
-          recRef.current.stop();
-        } catch {
-          /* ignore */
-        }
-      }
+      stopRecognition();
 
       const reply = await lesson.sendMessage(text);
       if (reply) {
+        console.log('[Speech] 🤖 AI replied to text:', reply);
+        speakingRef.current = true;
         await speakText(reply, 'en-US', rateRef.current);
+        // Buffer: wait for lingering speaker audio to dissipate + echoes
+        await new Promise((r) => setTimeout(r, 800));
+        speakingRef.current = false;
       }
 
       processingRef.current = false;
 
-      // Restart recognition if listening
-      if (listeningRef.current && recRef.current) {
-        try {
-          recRef.current.start();
-        } catch {
-          /* ignore */
-        }
-      }
+      // ✅ Restart recognition after TTS is done
+      restartRecognition();
     },
     [lesson],
   );

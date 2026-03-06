@@ -2,7 +2,7 @@
 // Per-userId rate limiter: 30 requests / minute.
 // Uses express-rate-limit with a custom keyGenerator that reads req.user.sub.
 
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 
 /**
  * 30 req/min per authenticated userId.
@@ -15,7 +15,7 @@ export const rateLimitUser = rateLimit({
   legacyHeaders: false,
 
   // Key by userId (set by auth middleware)
-  keyGenerator: (req) => req.user?.sub ?? req.ip ?? "unknown",
+  keyGenerator: (req) => req.user?.sub ?? ipKeyGenerator(req),
 
   message: {
     ok: false,
