@@ -21,7 +21,7 @@ export const startLessonSchema = z.object({
     .number()
     .int()
     .min(1, "Duration must be at least 1 minute")
-    .max(30, "Duration cannot exceed 30 minutes"),
+    .max(60, "Duration cannot exceed 60 minutes"),
 });
 
 export type StartLessonInput = z.infer<typeof startLessonSchema>;

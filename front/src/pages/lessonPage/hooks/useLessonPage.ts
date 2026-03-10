@@ -10,6 +10,7 @@ import {
 } from '../utils/speech';
 import { checkBrowserSupport, getFeatureErrorMessage, logBrowserInfo } from '../utils/browserCheck';
 import type { LessonConfig } from '../types/lesson';
+import type { ApiError } from '@/types/api';
 
 // Preload TTS voices as early as possible
 preloadVoices();
@@ -41,6 +42,23 @@ export function useLessonPage() {
   listeningRef.current = lesson.isListening;
   sendRef.current = lesson.sendMessage;
   rateRef.current = SPEED_MAP[lesson.settings.speed] ?? 1.0;
+
+  const getErrorMessage = (error: unknown): string => {
+    if (error instanceof Error && error.message) {
+      return error.message;
+    }
+
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'message' in error &&
+      typeof (error as ApiError).message === 'string'
+    ) {
+      return (error as ApiError).message;
+    }
+
+    return 'Lesson could not be started';
+  };
 
   /** Stop recognition to prevent TTS feedback loop */
   const stopRecognition = () => {
@@ -267,6 +285,7 @@ export function useLessonPage() {
         timer.resume();
       } catch (err) {
         console.error('Failed to start lesson:', err);
+        alert(getErrorMessage(err));
       } finally {
         setIsStarting(false);
       }

@@ -21,7 +21,7 @@ export interface SessionState {
 }
 
 /** Max turns kept in context to save tokens */
-const MAX_CONTEXT_TURNS = 6;
+const MAX_CONTEXT_TURNS = 8;
 
 /** How often the cleanup timer runs (every 60 s) */
 const CLEANUP_INTERVAL_MS = 60_000;

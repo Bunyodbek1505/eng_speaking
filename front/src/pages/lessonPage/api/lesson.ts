@@ -13,6 +13,7 @@ export interface StartLessonPayload {
 export interface StartLessonResult {
   sessionId: string;
   expiresAt: string;
+  opener: string;
 }
 
 export interface MessageResult {

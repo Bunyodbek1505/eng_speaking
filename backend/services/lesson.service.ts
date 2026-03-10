@@ -11,6 +11,11 @@ import {
   buildNormalMessages,
   buildHelpMessages,
 } from "./promptBuilder.service";
+import {
+  buildFallbackHelp,
+  buildOpeningReply,
+  buildFallbackReply,
+} from "./fallbackLesson.service";
 import { UserModel } from "../models/user.model";
 import { AppError } from "../utils/errors";
 import type { StartLessonInput } from "../validation/lesson.validation";
@@ -20,6 +25,7 @@ import type { StartLessonInput } from "../validation/lesson.validation";
 export interface StartResult {
   sessionId: string;
   expiresAt: string;
+  opener: string;
 }
 
 export const startLesson = async (
@@ -42,6 +48,8 @@ export const startLesson = async (
   };
 
   memoryStore.set(session);
+  const opener = buildOpeningReply(session);
+  memoryStore.pushTurn(sessionId, { sender: "ai", text: opener });
 
   // Save lightweight meta to user (non-blocking, fire & forget)
   UserModel.findByIdAndUpdate(userId, {
@@ -57,7 +65,7 @@ export const startLesson = async (
     console.error("[lesson.service] Failed to save lastLessonMeta:", err);
   });
 
-  return { sessionId, expiresAt: expires.toISOString() };
+  return { sessionId, expiresAt: expires.toISOString(), opener };
 };
 
 // ─── Token limits per level (shorter = more natural voice conversation) ──
@@ -71,6 +79,19 @@ const getMaxTokensForLevel = (level: string): number => {
     case "C2": return 200;
     default: return 100;
   }
+};
+
+const normalizeQuestion = (value: string): string =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9?\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const extractLastQuestion = (value: string): string | null => {
+  const matches = value.match(/[^?]*\?/g);
+  if (!matches || matches.length === 0) return null;
+  return matches[matches.length - 1]?.trim() ?? null;
 };
 
 // ─── Message ─────────────────────────────────────────────────
@@ -87,13 +108,43 @@ export const sendMessage = async (
 ): Promise<MessageResult> => {
   const session = getValidSession(userId, sessionId);
 
-  // Push user turn into context
-  memoryStore.pushTurn(sessionId, { sender: "user", text });
-
   // Build prompt and call Groq — limit tokens based on level
   const maxTokens = getMaxTokensForLevel(session.level);
   const messages = buildNormalMessages(session, text);
-  const reply = await generateReply(messages, { maxTokens });
+  let reply: string;
+
+  try {
+    reply = await generateReply(messages, { maxTokens });
+  } catch (error) {
+    console.error("[lesson.service] Falling back to local reply:", error);
+    reply = buildFallbackReply(session, text);
+  }
+
+  const lastAiReply = [...session.context]
+    .reverse()
+    .find((turn) => turn.sender === "ai")?.text;
+  const recentAiQuestions = session.context
+    .filter((turn) => turn.sender === "ai")
+    .map((turn) => extractLastQuestion(turn.text))
+    .filter((value): value is string => Boolean(value))
+    .map((value) => normalizeQuestion(value));
+  const currentQuestion = extractLastQuestion(reply);
+
+  if (
+    lastAiReply &&
+    lastAiReply.trim().toLowerCase() === reply.trim().toLowerCase()
+  ) {
+    reply = buildFallbackReply(session, text);
+  }
+
+  if (
+    currentQuestion &&
+    recentAiQuestions.includes(normalizeQuestion(currentQuestion))
+  ) {
+    reply = buildFallbackReply(session, text);
+  }
+
+  memoryStore.pushTurn(sessionId, { sender: "user", text });
 
   // Push AI reply into context
   memoryStore.pushTurn(sessionId, { sender: "ai", text: reply });
@@ -116,7 +167,14 @@ export const sendHelp = async (
   const session = getValidSession(userId, sessionId);
 
   const messages = buildHelpMessages(session, stuckOn);
-  const helpText = await generateReply(messages, { maxTokens: 250 });
+  let helpText: string;
+
+  try {
+    helpText = await generateReply(messages, { maxTokens: 250 });
+  } catch (error) {
+    console.error("[lesson.service] Falling back to local help:", error);
+    helpText = buildFallbackHelp(session, stuckOn);
+  }
 
   // Help responses are NOT added to context (ephemeral within ephemeral)
   return { helpText, mode: "help" };

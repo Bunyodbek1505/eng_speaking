@@ -27,9 +27,19 @@ http.interceptors.request.use(
 // ── Response interceptor: normalize errors ─────────────────────────
 http.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ message?: string; errors?: Record<string, string[]> }>) => {
+  (
+    error: AxiosError<{
+      message?: string;
+      errors?: Record<string, string[]>;
+      error?: { message?: string; code?: string };
+    }>,
+  ) => {
     const status = error.response?.status ?? 500;
-    const message = error.response?.data?.message ?? error.message ?? 'Unexpected error';
+    const message =
+      error.response?.data?.message ??
+      error.response?.data?.error?.message ??
+      error.message ??
+      'Unexpected error';
     const errors = error.response?.data?.errors;
 
     // If 401 — clear auth and redirect to login

@@ -15,7 +15,7 @@ export const rateLimitUser = rateLimit({
   legacyHeaders: false,
 
   // Key by userId (set by auth middleware)
-  keyGenerator: (req) => req.user?.sub ?? ipKeyGenerator(req),
+  keyGenerator: (req) => req.user?.sub ?? ipKeyGenerator(req.ip ?? ""),
 
   message: {
     ok: false,

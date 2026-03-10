@@ -97,9 +97,9 @@ export const generateReply = async (
       model: "llama-3.3-70b-versatile",
       messages,
       max_tokens: opts?.maxTokens ?? 120,
-      temperature: 0.4,
-      presence_penalty: 0.3,
-      frequency_penalty: 0.4,
+      temperature: 0.55,
+      presence_penalty: 0.45,
+      frequency_penalty: 0.55,
       stop: [
         "Student:",
         "User:",

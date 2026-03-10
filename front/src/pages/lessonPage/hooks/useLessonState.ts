@@ -7,9 +7,27 @@ import {
   sendHelpApi,
   endLessonApi,
 } from '../api/lesson';
+import type { ApiError } from '@/types/api';
 
 let _msgId = 0;
 const nextId = () => String(++_msgId);
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof (error as ApiError).message === 'string'
+  ) {
+    return (error as ApiError).message;
+  }
+
+  return 'Connection error';
+}
 
 export function useLessonState() {
   const [phase, setPhase] = useState<'select' | 'lesson'>('select');
@@ -44,34 +62,11 @@ export function useLessonState() {
 
       sessionIdRef.current = result.sessionId;
       setLessonConfig(config);
-      setMessages([]);
+      setMessages([{ id: nextId(), role: 'ai', text: result.opener }]);
       setPhase('lesson');
-
-      // Get initial AI greeting — short, natural opening
-      try {
-        setIsSending(true);
-        isSendingRef.current = true;
-        const greeting = await sendMessageApi(
-          result.sessionId,
-          "Hi!",
-        );
-        setMessages([
-          { id: nextId(), role: 'user', text: 'Hi!' },
-          { id: nextId(), role: 'ai', text: greeting.reply },
-        ]);
-      } catch {
-        setMessages([
-          {
-            id: nextId(),
-            role: 'ai',
-            text: `Let's practice "${config.topic}". Say something to begin!`,
-          },
-        ]);
-      } finally {
-        setIsSending(false);
-        isSendingRef.current = false;
-        setIsListening(true);
-      }
+      setIsSending(false);
+      isSendingRef.current = false;
+      setIsListening(true);
 
       return config.duration * 60;
     } finally {
@@ -97,7 +92,7 @@ export function useLessonState() {
         return res.reply;
       } catch (err) {
         console.error('[LessonState] Message send failed:', err);
-        const errorMsg = err instanceof Error ? err.message : 'Connection error';
+        const errorMsg = getErrorMessage(err);
         setMessages((prev) => [
           ...prev,
           {
@@ -125,8 +120,8 @@ export function useLessonState() {
     try {
       const res = await sendHelpApi(sessionIdRef.current);
       setHelpText(res.helpText);
-    } catch {
-      setHelpText('Unable to get help right now. Try again.');
+    } catch (err) {
+      setHelpText(`${getErrorMessage(err)}. Try again.`);
     } finally {
       setHelpLoading(false);
     }
