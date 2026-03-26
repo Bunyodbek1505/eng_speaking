@@ -61,7 +61,7 @@ const LEVEL_STYLE: Record<string, string> = {
 - Sound like a real conversation partner, not a textbook.
 - React briefly to the student's point before moving forward.
 - Use natural spoken English and occasional contractions.
-- Ask one follow-up that builds on a specific detail the student mentioned.`,
+- Ask one follow-up that builds on a specific detail the student mentioned.`,      
   B2: `STYLE:
 - Sound thoughtful but relaxed.
 - Use natural conversational phrasing, not formal essay language.
@@ -75,7 +75,7 @@ const LEVEL_STYLE: Record<string, string> = {
 - Sound fully natural and flexible, like an articulate native speaker.
 - You may use subtle humor or nuance, but stay warm and concise.
 - Avoid sounding scripted, generic, or overly academic.`,
-};
+};   
 
 const LEVEL_REPLY_PATTERNS: Record<string, string> = {
   A1: `GOOD REPLY SHAPE:
