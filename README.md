@@ -1,0 +1,33 @@
+# English Speaking
+
+English Speaking is a work-in-progress web application for practising English conversations. It combines a React client with an Express API and a Groq-backed conversation partner.
+
+## Current capabilities
+
+- Register and sign in with an email address and password.
+- Start a timed lesson with a topic and CEFR level, send messages, and request help.
+- Use browser speech recognition and speech synthesis where supported and permitted.
+- Generate replies with Groq, with local fallback replies if a provider request fails.
+
+Lesson sessions and their recent context are held in server memory and do not survive a restart or work across separate server instances. The database stores user accounts and a last-lesson metadata snapshot. The tutor directory and lesson history in the UI use demonstration data; AI topic selection uses local data. These are not evidence of a tutor marketplace or persistent history.
+
+## Structure
+
+`backend/` contains the TypeScript, Express and MongoDB API. `front/` contains the React, Vite and TypeScript client. Each directory has its own package manifest and lockfile; there is no root package manifest.
+
+## Local setup
+
+Requirements: Node.js 22.12 or a compatible newer version, npm, a MongoDB database and a Groq API key. Use development credentials and never commit them. Vite variables are included in browser code and must not contain secrets.
+
+1. Copy `backend/.env.example` to `backend/.env` and set `MONGODB_URI`, a long random `JWT_SECRET`, and `GROQ_API_KEY`.
+2. Copy `front/.env.example` to `front/.env`. Its default points to port 5000; update it if the backend uses a different port.
+3. In `backend/`, run `npm ci`, `npm run build`, and `npm start`.
+4. In a second terminal, run `npm ci` and `npm run dev` in `front/`. Open the URL printed by Vite.
+
+The backend also supports `npm run dev`. A clean-install run and end-to-end setup have not yet been verified. Voice features depend on browser support, microphone permission, and a secure context such as HTTPS or localhost.
+
+The backend exposes `GET /health`, `GET /api`, `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, and authenticated `/api/lessons/start`, `/:sessionId/message`, `/:sessionId/help`, and `/:sessionId/end` POST routes. Active lesson text is sent to Groq when generating responses; avoid entering sensitive information.
+
+## Project status
+
+The backend has a small automated test suite, and a CI workflow is prepared but has not yet run on GitHub. See [CONTRIBUTING.md](CONTRIBUTING.md) for checks and [SECURITY.md](SECURITY.md) for the security reporting status. The project is licensed under the [MIT License](LICENSE); dependencies retain their own licenses.

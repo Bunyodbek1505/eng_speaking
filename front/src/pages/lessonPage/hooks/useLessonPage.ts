@@ -11,6 +11,7 @@ import {
 import { checkBrowserSupport, getFeatureErrorMessage, logBrowserInfo } from '../utils/browserCheck';
 import type { LessonConfig } from '../types/lesson';
 import type { ApiError } from '@/types/api';
+import type { SpeechRecognitionInstance, SpeechRecognitionWindow } from '../types/speechRecognition';
 
 // Preload TTS voices as early as possible
 preloadVoices();
@@ -32,7 +33,7 @@ export function useLessonPage() {
   const timer = useTimer({ initialSeconds: 0, autoStart: false });
 
   // ── Refs for speech coordination (avoid stale closures) ─────
-  const recRef = useRef<any>(null);
+  const recRef = useRef<SpeechRecognitionInstance | null>(null);
   const processingRef = useRef(false);
   const speakingRef = useRef(false);          // ← NEW: true while TTS is playing
   const listeningRef = useRef(false);
@@ -42,6 +43,7 @@ export function useLessonPage() {
   listeningRef.current = lesson.isListening;
   sendRef.current = lesson.sendMessage;
   rateRef.current = SPEED_MAP[lesson.settings.speed] ?? 1.0;
+  const { setIsListening } = lesson;
 
   const getErrorMessage = (error: unknown): string => {
     if (error instanceof Error && error.message) {
@@ -91,7 +93,7 @@ export function useLessonPage() {
     if (canRestart) {
       try {
         console.log('[Speech] Restarting recognition');
-        recRef.current.start();
+        recRef.current?.start();
       } catch (err) {
         console.warn('[Speech] Failed to restart:', err);
       }
@@ -112,11 +114,12 @@ export function useLessonPage() {
       return;
     }
 
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const speechWindow = window as SpeechRecognitionWindow;
+    const SR = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!SR) {
       console.error('[SpeechRecognition] Brauzer Speech Recognition ni qo\'llab-quvvatlamaydi!');
       alert('❌ Sizning brauzeringiz ovozli tanishni qo\'llab-quvvatlamaydi. Chrome, Edge yoki Safari ishlatishga harakat qiling.');
-      lesson.setIsListening(false);
+      setIsListening(false);
       return;
     }
 
@@ -126,7 +129,7 @@ export function useLessonPage() {
     rec.lang = 'en-US';
     recRef.current = rec;
 
-    rec.onresult = async (e: any) => {
+    rec.onresult = async (e) => {
       // Block results while processing a previous turn OR while TTS is playing
       if (processingRef.current || speakingRef.current) {
         console.log('[Speech] Blocked result - processing:', processingRef.current, 'speaking:', speakingRef.current);
@@ -178,11 +181,11 @@ export function useLessonPage() {
       }
     };
 
-    rec.onerror = (ev: any) => {
+    rec.onerror = (ev) => {
       if (ev.error === 'not-allowed') {
         // User denied mic permission — stop trying
         console.error('[SpeechRecognition] Mikropon ruxsati berilmadi!');
-        lesson.setIsListening(false);
+        setIsListening(false);
         alert('🎤 Mikrofon ruxsati berilmadi. Iltimos, brauzer sozlamalaridan ruxsat bering.');
         return;
       }
@@ -193,7 +196,7 @@ export function useLessonPage() {
       }
       if (ev.error === 'audio-capture') {
         console.error('[SpeechRecognition] Mikrofon audio olishda xatolik');
-        lesson.setIsListening(false);
+        setIsListening(false);
         alert('🎤 Mikrofon bilan muammo. Qurilma ulanganini va ishlab turganini tekshiring.');
         return;
       }
@@ -220,7 +223,7 @@ export function useLessonPage() {
       }
       recRef.current = null;
     };
-  }, [lesson.isListening, lesson.phase]);
+  }, [lesson.isListening, lesson.phase, setIsListening]);
 
   // ── Speak initial AI greeting ───────────────────────────────
   const greetingSpoken = useRef(false);

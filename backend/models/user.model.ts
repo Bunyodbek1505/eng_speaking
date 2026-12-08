@@ -46,7 +46,7 @@ const UserSchema = new Schema<IUser>(
       default: undefined,
     },
   },
-  { timestamps: true },
+  { timestamps: true, bufferCommands: false },
 );
 
 export const UserModel = mongoose.model<IUser>("User", UserSchema);

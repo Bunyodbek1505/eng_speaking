@@ -1,3 +1,5 @@
+import type { SpeechRecognitionWindow } from '../types/speechRecognition';
+
 /**
  * Browser compatibility and feature detection utilities
  */
@@ -14,8 +16,8 @@ export interface BrowserSupport {
  * Check browser support for all required features
  */
 export function checkBrowserSupport(): BrowserSupport {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const speechWindow = window as SpeechRecognitionWindow;
+    const SR = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
 
     // Detect browser name
     const ua = navigator.userAgent;

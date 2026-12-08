@@ -144,17 +144,17 @@ const getLevelReaction = (
 ): string => {
   switch (level) {
     case "A1":
-      return pick(["Nice.", "Oh, I see.", "That sounds good."], seed);
+      return pick(["Nice!", "I see!", "That sounds good."], seed);
     case "A2":
       return pick(
-        ["That sounds nice.", "Oh, I see.", "That sounds good."],
+        ["Nice!", "That sounds nice.", "I see!"],
         seed,
       );
     case "B1":
       return pick(
         [
+          "Nice!",
           "That makes sense.",
-          "Thanks for sharing that.",
           "I can picture that.",
         ],
         seed,
@@ -163,6 +163,7 @@ const getLevelReaction = (
       return pick(
         [
           "That's interesting.",
+          "Great point.",
           "I can see why you'd say that.",
           "That gives a clear picture.",
         ],
@@ -488,11 +489,11 @@ const buildContextAwareQuestion = (
 
 const joinReply = (
   reaction: string,
-  question: string,
+  tail: string,
   bridge?: string | null,
   correction?: string | null,
 ): string =>
-  [correction, reaction, bridge, question]
+  [reaction, correction, bridge, tail]
     .filter(Boolean)
     .map((part) => String(part).trim())
     .join(" ")
@@ -524,15 +525,26 @@ export const buildFallbackReply = (
   const correction =
     corrected && normalizeText(corrected) !== normalizeText(userText)
       ? session.level === "A1" || session.level === "A2"
-        ? `A natural way to say it is: "${corrected}."`
-        : `A more natural way to say that is: "${corrected}."`
+        ? `You can say: "${corrected}."`
+        : `A more natural way to say it is: "${corrected}."`
       : null;
+  const effectiveBridge = correction ? null : bridge;
 
   if (isGreeting) {
-    return joinReply(reaction, question ?? buildContextAwareQuestion(session, userText, `${seed}:greeting`), bridge, null);
+    return joinReply(
+      reaction,
+      question ?? buildContextAwareQuestion(session, userText, `${seed}:greeting`),
+      bridge,
+      null,
+    );
   }
 
-  return joinReply(reaction, question ?? continuation ?? "", bridge, correction);
+  return joinReply(
+    reaction,
+    question ?? continuation ?? "",
+    effectiveBridge,
+    correction,
+  );
 };
 
 export const buildOpeningReply = (session: SessionState): string => {
@@ -542,50 +554,58 @@ export const buildOpeningReply = (session: SessionState): string => {
 
   switch (session.level) {
     case "A1":
-      return `Hi. Let's talk about ${firstTopic}. ${pickFreshQuestion(
+      return `Hi! Let's talk about ${firstTopic}. ${pickFreshQuestion(
         session,
         [`Do you like ${firstTopic}?`, `Can you tell me about ${firstTopic}?`],
         seed,
       )}`;
     case "A2":
-      return `Hi. Let's talk about ${topic}. ${pickFreshQuestion(
+      return `Hi! Let's talk about ${topic}. ${pickFreshQuestion(
         session,
         [
-          `What is your ${firstTopic} like?`,
-          `Can you tell me about your ${firstTopic}?`,
+          `What is ${firstTopic} like for you?`,
+          `Can you tell me a little about ${firstTopic}?`,
         ],
         seed,
       )}`;
     case "B1":
-      return `Hi. Let's talk about ${topic}. ${pickFreshQuestion(
+      return `Hi! Let's talk about ${topic}. ${pickFreshQuestion(
         session,
         [
-          `What part of ${topic} feels most important in your daily life?`,
-          `How does ${topic} show up in your everyday life?`,
+          `What do you enjoy most about ${firstTopic}?`,
+          `How does ${firstTopic} show up in your daily life?`,
         ],
         seed,
       )}`;
     case "B2":
-      return `Hi. I'd like to talk about ${topic}. ${pickFreshQuestion(
+      return `Hi! Let's talk about ${topic}. ${pickFreshQuestion(
         session,
         [
-          `Which side of ${topic} feels most real to you?`,
-          `What makes ${topic} meaningful in real life for you?`,
+          `What makes ${firstTopic} meaningful for you?`,
+          `What part of ${firstTopic} feels most real in your life?`,
         ],
         seed,
       )}`;
     case "C1":
-    case "C2":
-      return `Hi. Let's explore ${topic}. ${pickFreshQuestion(
+      return `Hi! Let's talk about ${topic}. ${pickFreshQuestion(
         session,
         [
-          `What perspective on ${topic} feels closest to your own experience?`,
-          `What makes ${topic} worth discussing in depth for you?`,
+          `What part of ${firstTopic} stands out most to you?`,
+          `Why does ${firstTopic} matter to you personally?`,
+        ],
+        seed,
+      )}`;
+    case "C2":
+      return `Hi! Let's talk about ${topic}. ${pickFreshQuestion(
+        session,
+        [
+          `What deeper point about ${firstTopic} interests you most?`,
+          `What makes ${firstTopic} worth discussing for you?`,
         ],
         seed,
       )}`;
     default:
-      return `Hi. Let's talk about ${topic}. ${getBaseQuestion(session, seed)}`;
+      return `Hi! Let's talk about ${topic}. ${getBaseQuestion(session, seed)}`;
   }
 };
 

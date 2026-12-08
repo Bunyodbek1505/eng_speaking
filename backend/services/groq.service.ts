@@ -112,14 +112,12 @@ export const generateReply = async (
 
     const raw = response.choices?.[0]?.message?.content?.trim();
     if (!raw) {
-      console.error("[Groq] Empty response from API. Response:", JSON.stringify(response, null, 2));
+      console.error("[Groq] Empty response from API");
       throw new Error("Empty response from Groq");
     }
 
     // Post-process: strip any self-talk the model generated
     const cleaned = sanitizeReply(raw);
-    console.log("[Groq] Raw reply:", raw.slice(0, 100));
-    console.log("[Groq] Cleaned reply:", cleaned.slice(0, 100));
     return cleaned;
   } catch (error) {
     console.error("[Groq] API Error:", error);

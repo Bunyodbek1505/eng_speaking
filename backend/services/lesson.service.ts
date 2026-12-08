@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { memoryStore, type SessionState } from "../utils/memoryStore.util";
 import { expiresAt } from "../utils/time.util";
 import { generateReply } from "./groq.service";
+import { isDbConnected } from "../config/db";
 import {
   buildNormalMessages,
   buildHelpMessages,
@@ -52,18 +53,20 @@ export const startLesson = async (
   memoryStore.pushTurn(sessionId, { sender: "ai", text: opener });
 
   // Save lightweight meta to user (non-blocking, fire & forget)
-  UserModel.findByIdAndUpdate(userId, {
-    lastLessonMeta: {
-      level: input.level,
-      language: input.language,
-      role: input.role,
-      topic: input.topic,
-      durationMin: input.durationMin,
-      startedAt: new Date(),
-    },
-  }).catch((err: unknown) => {
-    console.error("[lesson.service] Failed to save lastLessonMeta:", err);
-  });
+  if (isDbConnected()) {
+    UserModel.findByIdAndUpdate(userId, {
+      lastLessonMeta: {
+        level: input.level,
+        language: input.language,
+        role: input.role,
+        topic: input.topic,
+        durationMin: input.durationMin,
+        startedAt: new Date(),
+      },
+    }).catch((err: unknown) => {
+      console.error("[lesson.service] Failed to save lastLessonMeta:", err);
+    });
+  }
 
   return { sessionId, expiresAt: expires.toISOString(), opener };
 };
@@ -196,11 +199,13 @@ export const endLesson = async (
   memoryStore.delete(sessionId);
 
   // Optionally save lesson-end timestamp
-  UserModel.findByIdAndUpdate(userId, {
-    "lastLessonMeta.endedAt": new Date(),
-  }).catch((err: unknown) => {
-    console.error("[lesson.service] Failed to save endedAt:", err);
-  });
+  if (isDbConnected()) {
+    UserModel.findByIdAndUpdate(userId, {
+      "lastLessonMeta.endedAt": new Date(),
+    }).catch((err: unknown) => {
+      console.error("[lesson.service] Failed to save endedAt:", err);
+    });
+  }
 };
 
 // ─── Helpers ─────────────────────────────────────────────────

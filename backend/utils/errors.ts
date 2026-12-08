@@ -40,9 +40,8 @@ export const errorHandler = (
     return;
   }
 
-  const message = err instanceof Error ? err.message : "Internal server error";
   console.error("[ERROR]", err);
   res
     .status(500)
-    .json({ ok: false, error: { message, code: "INTERNAL_ERROR" } });
+    .json({ ok: false, error: { message: "Internal server error", code: "INTERNAL_ERROR" } });
 };

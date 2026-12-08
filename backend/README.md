@@ -1,100 +1,11 @@
-# Backend — eng_speaking API
+# English Speaking API
 
-## Stack
-- Node.js · Express 5 · TypeScript
-- MongoDB Atlas (Mongoose)
-- Zod validation · JWT auth · bcrypt · Helmet · CORS
+The backend uses Node.js, TypeScript, Express, MongoDB/Mongoose and Groq. See the [root README](../README.md) for setup and current limitations.
 
-## `.env` setup
+Copy `.env.example` to `.env` and supply a development MongoDB URI, a unique JWT secret and a Groq API key. The default port is 5000. Environment files contain private credentials and must not be committed.
 
-Copy `.env.example` to `.env` and fill in:
+From `backend/` run `npm ci` and `npm run dev`. For a compiled server use `npm run build` followed by `npm start`. Run `npm test` for the backend tests.
 
-```env
-PORT=4000
-MONGODB_URI=mongodb+srv://<user>:<pass>@cluster0.xxxx.mongodb.net/eng_speaking?retryWrites=true&w=majority
-JWT_SECRET=your_long_random_secret
-JWT_EXPIRES_IN=7d
-```
+The server exposes `GET /health`, `GET /api`, `POST /api/auth/register`, `POST /api/auth/login` and `GET /api/auth/me`. Lessons use authenticated POST requests to `/api/lessons/start`, `/api/lessons/:sessionId/message`, `/api/lessons/:sessionId/help`, and `/api/lessons/:sessionId/end`. Send the JWT in the `Authorization: Bearer <token>` header for protected endpoints.
 
-## Run
-
-```bash
-# Install dependencies
-pnpm install
-
-# Development (nodemon + ts-node, hot-reload)
-pnpm dev
-
-# Production build
-pnpm build
-pnpm start
-```
-
-## Endpoints
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/health` | Health check |
-| GET | `/api` | API status |
-| POST | `/api/auth/start-lesson` | Register or login |
-
-### POST `/api/auth/start-lesson`
-
-**Request body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "secret123",
-  "name": "Ali"
-}
-```
-
-**Response (register — first time):**
-```json
-{
-  "ok": true,
-  "data": {
-    "token": "eyJhbGci...",
-    "user": {
-      "id": "664abc...",
-      "email": "user@example.com",
-      "name": "Ali",
-      "isNew": true
-    }
-  }
-}
-```
-
-**Response (login — existing user):**
-```json
-{
-  "ok": true,
-  "data": {
-    "token": "eyJhbGci...",
-    "user": {
-      "id": "664abc...",
-      "email": "user@example.com",
-      "isNew": false
-    }
-  }
-}
-```
-
-**Error response:**
-```json
-{
-  "ok": false,
-  "error": {
-    "message": "Invalid credentials",
-    "code": "INVALID_CREDENTIALS"
-  }
-}
-```
-
-## Using the JWT token
-
-Pass as `Authorization: Bearer <token>` header on protected routes.
-
-## Rate limiting
-
-`POST /api/auth/start-lesson` — max **10 requests / IP / minute**.
+Active lessons are stored in process memory; a restart discards them. Conversation text is sent to Groq for generated replies. The backend has per-IP rate limits on registration and login, and per-user limits on lesson message and help requests.
