@@ -31,3 +31,15 @@ The backend exposes `GET /health`, `GET /api`, `POST /api/auth/register`, `POST 
 ## Project status
 
 The backend has a small automated test suite, and a CI workflow is prepared but has not yet run on GitHub. See [CONTRIBUTING.md](CONTRIBUTING.md) for checks and [SECURITY.md](SECURITY.md) for the security reporting status. The project is licensed under the [MIT License](LICENSE); dependencies retain their own licenses.
+
+## Use the lesson API from another application
+
+With your backend running, sign in to a development account via `POST /api/auth/login`. Supply the returned `data.token` as the `LESSON_TOKEN` environment variable. From the repository root, run:
+
+```sh
+node examples/lesson.mjs
+```
+
+The [standalone Node.js example](examples/lesson.mjs) starts an A2 lesson, sends a practice sentence, requests a hint and closes the lesson. It uses Node's built-in fetch and defaults to `http://127.0.0.1:5000`. Set `LESSON_API_ORIGIN` to your own HTTPS backend origin for a remote integration. Message and help requests can use the backend's Groq quota.
+
+If another open-source project uses the lesson API, you can share a public link to its integration code and describe which feature uses it in [GitHub Issues](https://github.com/Bunyodbek1505/eng_speaking/issues).
