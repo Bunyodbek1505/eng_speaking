@@ -7,11 +7,12 @@ import { speakText } from '../utils/speech';
 import type { ChatMessage } from '../types/lesson';
 
 interface ChatAreaProps {
+  locale: string;
   messages: ChatMessage[];
   isListening: boolean;
 }
 
-export function ChatArea({ messages, isListening }: ChatAreaProps) {
+export function ChatArea({ messages, isListening, locale }: ChatAreaProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
 
@@ -22,7 +23,7 @@ export function ChatArea({ messages, isListening }: ChatAreaProps) {
   const handleSpeak = async (msg: ChatMessage) => {
     setPlayingId(msg.id);
     try {
-      await speakText(msg.text);
+      await speakText(msg.text, locale);
     } finally {
       setPlayingId(null);
     }

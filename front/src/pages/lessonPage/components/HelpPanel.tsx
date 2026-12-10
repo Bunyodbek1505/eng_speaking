@@ -1,13 +1,15 @@
+import { languages, type LanguageCode } from '../constants/languages';
 import { X, Loader2 } from 'lucide-react';
 
 interface HelpPanelProps {
+  language: LanguageCode;
   open: boolean;
   onClose: () => void;
   helpText?: string | null;
   isLoading?: boolean;
 }
 
-export function HelpPanel({ open, onClose, helpText, isLoading }: HelpPanelProps) {
+export function HelpPanel({ open, onClose, helpText, isLoading, language }: HelpPanelProps) {
   if (!open) return null;
 
   return (
@@ -19,7 +21,7 @@ export function HelpPanel({ open, onClose, helpText, isLoading }: HelpPanelProps
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <h2 className="flex items-center gap-2 text-base font-bold text-emerald-400">
-            <span className="text-lg">í²¡</span> HELP
+            {languages[language].helpTitle}
           </h2>
           <button
             onClick={onClose}
@@ -33,7 +35,7 @@ export function HelpPanel({ open, onClose, helpText, isLoading }: HelpPanelProps
           {isLoading ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12">
               <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
-              <p className="text-xs text-slate-500">Getting help from AIâ€¦</p>
+              <p className="text-xs text-slate-500">{languages[language].loading}</p>
             </div>
           ) : helpText ? (
             <div
@@ -44,7 +46,7 @@ export function HelpPanel({ open, onClose, helpText, isLoading }: HelpPanelProps
             </div>
           ) : (
             <p className="py-8 text-center text-sm text-slate-500">
-              Press the í²¡ button to get help from AI.
+              {languages[language].helpTitle}
             </p>
           )}
         </div>

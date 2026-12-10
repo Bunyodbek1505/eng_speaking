@@ -21,14 +21,17 @@ async function run() {
     throw new Error('Use HTTPS or a loopback HTTP server.');
   }
   const session = await post('start', {
-    topic: 'Ordering breakfast', language: 'en', level: 'A2', role: 'teacher', durationMin: 5,
+    topic: process.env.LESSON_TOPIC || 'Ordering breakfast',
+    language: process.env.LESSON_LANGUAGE || 'en',
+    helpLanguage: process.env.LESSON_HELP_LANGUAGE || 'uz',
+    level: 'A2', role: 'teacher', durationMin: 5,
   });
   const id = encodeURIComponent(session.sessionId);
   try {
     console.log(session.opener);
-    const answer = await post(id + '/message', { text: 'I would like some tea, please.' });
+    const answer = await post(id + '/message', { text: process.env.LESSON_MESSAGE || 'I would like some tea, please.' });
     console.log(answer.reply);
-    const hint = await post(id + '/help', { stuckOn: 'How do I politely ask for the bill?' });
+    const hint = await post(id + '/help', { stuckOn: process.env.LESSON_QUESTION || 'How do I politely ask for the bill?' });
     console.log(hint.helpText);
   } finally {
     await post(id + '/end');

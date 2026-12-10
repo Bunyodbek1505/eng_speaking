@@ -1,9 +1,11 @@
+import type { LanguageCode } from '../constants/languages';
 import { http } from '@/lib/http';
 
 // ── Payload / Response types ─────────────────────────────────
 
 export interface StartLessonPayload {
-  language: string;
+  language: LanguageCode;
+  helpLanguage?: LanguageCode;
   level: string;
   role: string;
   topic: string;

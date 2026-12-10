@@ -4,7 +4,6 @@
  * Speech Recognition (STT) is managed imperatively in useLessonPage.
  */
 
-let cachedVoice: SpeechSynthesisVoice | null = null;
 let voicesLoaded = false;
 // Whether TTS audio context has been unlocked via a user gesture
 let ttsUnlocked = false;
@@ -43,27 +42,11 @@ function ensureVoices(): Promise<SpeechSynthesisVoice[]> {
 
 /** Pick the best English voice available. */
 async function pickVoice(lang: string): Promise<SpeechSynthesisVoice | null> {
-  if (cachedVoice) return cachedVoice;
   const voices = await ensureVoices();
-  if (voices.length === 0) return null;
-
-  // Preferred: Google US English, or any en-US voice, or any English voice
-  const preferred = [
-    (v: SpeechSynthesisVoice) => v.name.includes('Google US English'),
-    (v: SpeechSynthesisVoice) => v.lang === lang && v.localService === false,
-    (v: SpeechSynthesisVoice) => v.lang === lang,
-    (v: SpeechSynthesisVoice) => v.lang.startsWith('en'),
-  ];
-
-  for (const pred of preferred) {
-    const found = voices.find(pred);
-    if (found) {
-      cachedVoice = found;
-      return found;
-    }
-  }
-  cachedVoice = voices[0];
-  return voices[0];
+  const base = lang.toLowerCase().split('-')[0];
+  return voices.find(voice => voice.lang.toLowerCase() === lang.toLowerCase())
+    ?? voices.find(voice => voice.lang.toLowerCase().split('-')[0] === base)
+    ?? null;
 }
 
 /**

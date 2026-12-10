@@ -1,3 +1,4 @@
+import type { LanguageCode } from '../constants/languages';
 import type { LucideIcon } from 'lucide-react';
 
 // ── Chat ───────────────────────────────────────────────────────────
@@ -11,6 +12,8 @@ export interface ChatMessage {
 // ── Lesson Configuration ───────────────────────────────────────────
 
 export interface LessonConfig {
+  language: LanguageCode;
+  helpLanguage: LanguageCode;
   level: string;
   topic: string;
   duration: number;
@@ -24,7 +27,6 @@ export interface LessonSettings {
   speed: SpeechSpeed;
   autoListen: boolean;
   showTranslation: boolean;
-  language: string;
 }
 
 // ── Topic Selection ────────────────────────────────────────────────

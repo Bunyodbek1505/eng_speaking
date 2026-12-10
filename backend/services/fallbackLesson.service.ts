@@ -1,3 +1,4 @@
+import { lessonLanguages } from "../config/lessonLanguages";
 import type { SessionState } from "../utils/memoryStore.util";
 
 const STOP_WORDS = new Set([
@@ -504,6 +505,12 @@ export const buildFallbackReply = (
   session: SessionState,
   userText: string,
 ): string => {
+  if (session.language !== "en") {
+    const { questions } = lessonLanguages[session.language];
+    const last = [...session.context].reverse().find(turn => turn.sender === "ai");
+    const index = questions.findIndex(question => last?.text.endsWith(question));
+    return questions[(index + 1) % questions.length];
+  }
   const seed = `${session.sessionId}:${userText}:${session.topic}`;
   const normalized = userText.trim();
   const isGreeting =
@@ -549,6 +556,10 @@ export const buildFallbackReply = (
 
 export const buildOpeningReply = (session: SessionState): string => {
   const topic = getTopicLabel(session.topic);
+  if (session.language !== "en") {
+    const pack = lessonLanguages[session.language];
+    return pack.opening(topic) + " " + pack.questions[0];
+  }
   const firstTopic = getTopicParts(topic)[0] ?? topic;
   const seed = `${session.sessionId}:${topic}:opening`;
 
@@ -614,6 +625,12 @@ export const buildFallbackHelp = (
   stuckOn?: string,
 ): string => {
   const topic = getTopicLabel(session.topic);
+  if (session.language !== "en" || session.helpLanguage !== "uz") {
+    const practice = lessonLanguages[session.language];
+    const help = lessonLanguages[session.helpLanguage];
+    const latest = [...session.context].reverse().find(turn => turn.sender === "ai");
+    return [practice.example, help.hint, stuckOn?.trim() || latest?.text || practice.questions[0]].join("\n\n");
+  }
   const keyword = getTopicKeyword(session.topic);
   const seed = `${session.sessionId}:${topic}:${stuckOn ?? ""}`;
   const question = stuckOn?.trim() || getBaseQuestion(session, `${seed}:help`);

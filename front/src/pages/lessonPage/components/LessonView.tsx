@@ -1,3 +1,4 @@
+import { languages } from '../constants/languages';
 import { LessonHeader } from './LessonHeader';
 import { LevelSidebar, MobileLevelSelect } from './LevelSidebar';
 import { ChatArea } from './ChatArea';
@@ -46,8 +47,9 @@ export function LessonView({ lesson, timer, onEndLesson, onSendText }: LessonVie
 
         {/* Chat + Help Panel */}
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          <ChatArea messages={lesson.messages} isListening={lesson.isListening} />
+          <ChatArea locale={languages[lesson.lessonConfig?.language ?? 'en'].voice} messages={lesson.messages} isListening={lesson.isListening} />
           <HelpPanel
+            language={lesson.lessonConfig?.helpLanguage ?? 'uz'}
             open={lesson.helpOpen}
             onClose={() => lesson.setHelpOpen(false)}
             helpText={lesson.helpText}

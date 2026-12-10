@@ -1,3 +1,4 @@
+import { languages } from '../constants/languages';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useLessonState } from './useLessonState';
 import { useTimer } from './useTimer';
@@ -30,6 +31,7 @@ export function useLessonPage() {
   const [activeSection, setActiveSection] = useState<Section>('lessons');
   const [isStarting, setIsStarting] = useState(false);
   const lesson = useLessonState();
+  const voiceLocale = languages[lesson.lessonConfig?.language ?? 'en'].voice;
   const timer = useTimer({ initialSeconds: 0, autoStart: false });
 
   // ── Refs for speech coordination (avoid stale closures) ─────
@@ -43,7 +45,7 @@ export function useLessonPage() {
   listeningRef.current = lesson.isListening;
   sendRef.current = lesson.sendMessage;
   rateRef.current = SPEED_MAP[lesson.settings.speed] ?? 1.0;
-  const { setIsListening } = lesson;
+  const { setIsListening, setShowTextInput } = lesson;
 
   const getErrorMessage = (error: unknown): string => {
     if (error instanceof Error && error.message) {
@@ -126,7 +128,7 @@ export function useLessonPage() {
     const rec = new SR();
     rec.continuous = true;
     rec.interimResults = false;
-    rec.lang = 'en-US';
+    rec.lang = voiceLocale;
     recRef.current = rec;
 
     rec.onresult = async (e) => {
@@ -152,7 +154,7 @@ export function useLessonPage() {
         if (reply) {
           console.log('[Speech] 🤖 AI replied:', reply);
           speakingRef.current = true;
-          await speakText(reply, 'en-US', rateRef.current);
+          await speakText(reply, voiceLocale, rateRef.current);
           // Buffer: wait for lingering speaker audio to dissipate + allow echoes to fade
           await new Promise((r) => setTimeout(r, 800));
           speakingRef.current = false;
@@ -182,28 +184,13 @@ export function useLessonPage() {
     };
 
     rec.onerror = (ev) => {
-      if (ev.error === 'not-allowed') {
-        // User denied mic permission — stop trying
-        console.error('[SpeechRecognition] Mikropon ruxsati berilmadi!');
+      if (['not-allowed', 'audio-capture', 'language-not-supported', 'network'].includes(ev.error)) {
+        listeningRef.current = false;
         setIsListening(false);
-        alert('🎤 Mikrofon ruxsati berilmadi. Iltimos, brauzer sozlamalaridan ruxsat bering.');
+        setShowTextInput(true);
         return;
       }
-      if (ev.error === 'no-speech') {
-        // No speech detected - this is normal, just restart
-        console.log('[SpeechRecognition] Gapirish aniqlanmadi, kutish davom etmoqda...');
-        return;
-      }
-      if (ev.error === 'audio-capture') {
-        console.error('[SpeechRecognition] Mikrofon audio olishda xatolik');
-        setIsListening(false);
-        alert('🎤 Mikrofon bilan muammo. Qurilma ulanganini va ishlab turganini tekshiring.');
-        return;
-      }
-      if (ev.error === 'network') {
-        console.error('[SpeechRecognition] Tarmoq xatoligi - speech recognition offline ishlamaydi');
-        return;
-      }
+      if (ev.error === 'no-speech') return;
       if (ev.error !== 'aborted') {
         console.warn('[SpeechRecognition] Xatolik:', ev.error, ev.message);
       }
@@ -223,7 +210,7 @@ export function useLessonPage() {
       }
       recRef.current = null;
     };
-  }, [lesson.isListening, lesson.phase, setIsListening]);
+  }, [lesson.isListening, lesson.phase, setIsListening, setShowTextInput, voiceLocale]);
 
   // ── Speak initial AI greeting ───────────────────────────────
   const greetingSpoken = useRef(false);
@@ -239,7 +226,7 @@ export function useLessonPage() {
       speakingRef.current = true;
       stopRecognition();
 
-      speakText(last.text, 'en-US', rateRef.current)
+      speakText(last.text, voiceLocale, rateRef.current)
         .then(() => new Promise((r) => setTimeout(r, 800))) // buffer for echo dissipation
         .then(() => {
           speakingRef.current = false;
@@ -248,7 +235,7 @@ export function useLessonPage() {
           restartRecognition();
         });
     }
-  }, [lesson.phase, lesson.messages]);
+  }, [lesson.phase, lesson.messages, voiceLocale]);
 
   useEffect(() => {
     if (lesson.phase === 'select') greetingSpoken.current = false;
@@ -258,32 +245,16 @@ export function useLessonPage() {
 
   const handleStartLesson = useCallback(
     async (config: LessonConfig) => {
-      // Check browser support first
       const support = checkBrowserSupport();
-      const errorMsg = getFeatureErrorMessage(support);
-      if (errorMsg) {
-        alert(errorMsg);
-        return;
-      }
-
-      // ⚡ Unlock TTS synchronously inside the user gesture.
-      // Mobile browsers (iOS Safari, Android Chrome) block speechSynthesis
-      // unless the very first speak() call happens within a user gesture.
-      // This silent utterance "unlocks" audio for the entire session.
-      unlockTTS();
-      cancelSpeech();
-
-      // Request microphone permission synchronously within user gesture
-      const micGranted = await requestMicrophonePermission();
-      if (!micGranted) {
-        console.error('Microphone permission required for voice lessons');
-        alert('🎤 Mikrofon ruxsati kerak! Iltimos, brauzerdagi sozlamalardan mikrofon ruxsatini yoqing.');
-        return;
-      }
-
+      const supportsVoice = !getFeatureErrorMessage(support);
       setIsStarting(true);
       try {
-        const seconds = await lesson.startLesson(config);
+        if (supportsVoice) {
+          unlockTTS();
+          cancelSpeech();
+        }
+        const useVoice = supportsVoice && await requestMicrophonePermission();
+        const seconds = await lesson.startLesson(config, useVoice);
         timer.reset(seconds);
         timer.resume();
       } catch (err) {
@@ -325,7 +296,7 @@ export function useLessonPage() {
       if (reply) {
         console.log('[Speech] 🤖 AI replied to text:', reply);
         speakingRef.current = true;
-        await speakText(reply, 'en-US', rateRef.current);
+        await speakText(reply, voiceLocale, rateRef.current);
         // Buffer: wait for lingering speaker audio to dissipate + echoes
         await new Promise((r) => setTimeout(r, 800));
         speakingRef.current = false;
@@ -336,7 +307,7 @@ export function useLessonPage() {
       // ✅ Restart recognition after TTS is done
       restartRecognition();
     },
-    [lesson],
+    [lesson, voiceLocale],
   );
 
   return {

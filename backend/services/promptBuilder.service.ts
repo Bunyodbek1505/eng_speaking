@@ -1,3 +1,4 @@
+import { lessonLanguages } from "../config/lessonLanguages";
 // FILE: services/promptBuilder.service.ts
 // Builds the SYSTEM prompt for the Groq chat completion.
 // Two modes: NORMAL (conversation) and HELP (stuck user).
@@ -209,6 +210,13 @@ const getRecentAiQuestions = (context: ContextTurn[]): string[] =>
 
 const buildNormalSystem = (session: SessionState): string => {
   const levelGuide = LEVEL_GUIDE[session.level] ?? LEVEL_GUIDE["A2"];
+  if (session.language !== "en") {
+    const name = lessonLanguages[session.language].name;
+    return `Conduct this conversation entirely in ${name}. Act as a ${session.role}.
+The learner's CEFR level is ${session.level}. Adapt your vocabulary and grammar to that level.
+Topic: ${session.topic}. Respond to the latest detail and ask at most one fresh follow-up.
+Write only your own short spoken turn.`;
+  }
   const levelStyle = LEVEL_STYLE[session.level] ?? LEVEL_STYLE["A2"];
   const levelReplyPatterns =
     LEVEL_REPLY_PATTERNS[session.level] ?? LEVEL_REPLY_PATTERNS["A2"];
@@ -249,37 +257,39 @@ ${CONVERSATION_RULES}
 const buildHelpSystem = (session: SessionState, stuckOn?: string): string => {
   const levelGuide = LEVEL_GUIDE[session.level] ?? LEVEL_GUIDE["A2"];
 
+  const practice = lessonLanguages[session.language].name;
+  const help = lessonLanguages[session.helpLanguage].name;
   const stuckContext = stuckOn
     ? `The student is stuck on this question: "${stuckOn}"`
     : "The student pressed the HELP button and needs assistance with the current question.";
 
   return `
-You are a helpful English tutor providing quick assistance.
+You are a helpful ${practice} tutor providing quick assistance. Write section headings in ${help}.
 
 TOPIC: ${session.topic}
 STUDENT LEVEL: ${session.level}
-${levelGuide}
+${session.language === "en" ? levelGuide : "Use vocabulary appropriate for this CEFR level."}
 
 ${stuckContext}
 
 When the student presses HELP, respond in this EXACT format:
 
 Example sentence:
-(1 example sentence the student could use, appropriate to their level)
+(1 example sentence in ${practice} the student could use, appropriate to their level)
 
 Vocabulary:
-"word/phrase" = Uzbek translation
+"word/phrase" = ${help} translation
 
-Explanation in Uzbek:
-(1-2 short lines in Uzbek explaining what the student can say and how to say it)
+Explanation in ${help}:
+(1-2 short lines in ${help} explaining what the student can say and how to say it)
 
-Then re-ask the last question so the student can try again.
+Then re-ask the last question in ${practice} so the student can try again.
 
 RULES:
 - Keep it SHORT.
 - Only give 1 example sentence.
 - Only give 1 vocabulary hint.
-- Uzbek explanation must be 1-2 lines max.
+- ${help} explanation must be 1-2 lines max.
 - Then re-ask the question.
 - Use vocabulary appropriate to the student's level ONLY.
 `.trim();

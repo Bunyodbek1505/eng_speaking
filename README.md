@@ -1,6 +1,6 @@
 # English Speaking
 
-English Speaking is a work-in-progress web application for practising English conversations. It combines a React client with an Express API and a Groq-backed conversation partner.
+English Speaking is a work-in-progress web application for practising conversations in English, Uzbek, Russian, Turkish and Korean. It combines a React client with an Express API and a Groq-backed conversation partner.
 
 ## Current capabilities
 
@@ -43,3 +43,13 @@ node examples/lesson.mjs
 The [standalone Node.js example](examples/lesson.mjs) starts an A2 lesson, sends a practice sentence, requests a hint and closes the lesson. It uses Node's built-in fetch and defaults to `http://127.0.0.1:5000`. Set `LESSON_API_ORIGIN` to your own HTTPS backend origin for a remote integration. Message and help requests can use the backend's Groq quota.
 
 If another open-source project uses the lesson API, you can share a public link to its integration code and describe which feature uses it in [GitHub Issues](https://github.com/Bunyodbek1505/eng_speaking/issues).
+
+## Try a language pair
+
+In New Lesson, choose the practice language and the language for Help independently. Enter a topic in your chosen language. Voice support varies by browser and device. If voice input is unavailable, use the text box. The language selectors and Help panel follow the help language; much of the surrounding interface is currently in English.
+
+To try Korean practice with Russian hints in the standalone client, set your development token as described above and run:
+
+```sh
+LESSON_LANGUAGE=ko LESSON_HELP_LANGUAGE=ru LESSON_TOPIC='아침 식사' LESSON_MESSAGE='저는 차를 좋아해요.' LESSON_QUESTION='어떻게 주문해요?' node examples/lesson.mjs
+```

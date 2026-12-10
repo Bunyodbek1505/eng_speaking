@@ -24,7 +24,6 @@ export const DEFAULT_SETTINGS: LessonSettings = {
   speed: 'normal',
   autoListen: true,
   showTranslation: true,
-  language: 'uz',
 };
 
 // ── Example Topics ────────────────────────────────────────────────

@@ -118,7 +118,8 @@ Validation:
 
 | Field | Allowed value |
 | --- | --- |
-| `language` | `en` or `ru` |
+| `language` | Practice language: `en`, `uz`, `ru`, `tr` or `ko` |
+| `helpLanguage` | Optional explanation language using the same codes. Defaults to `uz`. |
 | `level` | `A1`, `A2`, `B1`, `B2`, `C1`, `C2` |
 | `role` | `teacher`, `friend`, `interviewer` |
 | `topic` | String 2–200 characters |

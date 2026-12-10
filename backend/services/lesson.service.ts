@@ -40,6 +40,7 @@ export const startLesson = async (
     sessionId,
     userId,
     language: input.language,
+    helpLanguage: input.helpLanguage,
     level: input.level,
     role: input.role,
     topic: input.topic,
@@ -87,7 +88,7 @@ const getMaxTokensForLevel = (level: string): number => {
 const normalizeQuestion = (value: string): string =>
   value
     .toLowerCase()
-    .replace(/[^a-z0-9?\s]/g, " ")
+    .replace(/[^\p{L}\p{M}\p{N}?\s]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 

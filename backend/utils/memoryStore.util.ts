@@ -2,6 +2,8 @@
 // In-memory session store using Map with TTL cleanup.
 // Sessions are ephemeral — no DB persistence.
 
+import type { LanguageCode } from "../config/lessonLanguages";
+
 export interface ContextTurn {
   sender: "user" | "ai";
   text: string;
@@ -10,7 +12,8 @@ export interface ContextTurn {
 export interface SessionState {
   sessionId: string;
   userId: string;
-  language: "en" | "ru";
+  language: LanguageCode;
+  helpLanguage: LanguageCode;
   level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
   role: "teacher" | "friend" | "interviewer";
   topic: string;

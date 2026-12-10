@@ -1,4 +1,4 @@
-import { X, Volume2, Mic, Clock, Globe } from 'lucide-react';
+import { X, Volume2, Mic, Globe } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { LessonSettings } from '../types/lesson';
@@ -110,31 +110,7 @@ export function SettingsPanel({ open, onClose, settings, onSettingsChange }: Set
             </button>
           </div>
 
-          {/* Native Language */}
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-200">
-              <Clock className="h-4 w-4 text-sky-400" />
-              Native Language
-            </div>
-            <select
-              value={local.language}
-              onChange={(e) => update('language', e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-sky-500/50 focus:ring-2 focus:ring-sky-500/20 focus:outline-none"
-            >
-              <option value="uz" className="bg-slate-800">
-                O'zbek
-              </option>
-              <option value="ru" className="bg-slate-800">
-                Русский
-              </option>
-              <option value="tr" className="bg-slate-800">
-                Türkçe
-              </option>
-              <option value="ko" className="bg-slate-800">
-                한국어
-              </option>
-            </select>
-          </div>
+
         </div>
       </div>
     </>

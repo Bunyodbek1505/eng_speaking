@@ -1,3 +1,4 @@
+import { languages, languageCodes, type LanguageCode } from '../../constants/languages';
 import { BookOpen, ChevronRight, LayoutDashboard } from 'lucide-react';
 import { LevelSelector } from './LevelSelector';
 import { DurationSelector } from './DurationSelector';
@@ -12,6 +13,7 @@ type TopicSelectionState = ReturnType<typeof useTopicSelection>;
 
 interface LessonContentProps extends Pick<
   TopicSelectionState,
+  | 'language' | 'helpLanguage' | 'setLanguage' | 'setHelpLanguage'
   | 'selectedLevel'
   | 'duration'
   | 'selectedTopic'
@@ -32,6 +34,7 @@ interface LessonContentProps extends Pick<
 
 export function LessonContent({
   selectedLevel,
+  language, helpLanguage, setLanguage, setHelpLanguage,
   duration,
   selectedTopic,
   customTopic,
@@ -68,6 +71,19 @@ export function LessonContent({
             <p className="mt-1.5 text-sm text-slate-400">
               Configure your custom AI-powered language session below.
             </p>
+          </div>
+
+          <div className="mb-6 grid gap-4 sm:grid-cols-2">
+            {(['practice', 'help'] as const).map(kind => (
+              <label key={kind} className="grid gap-2">
+                {languages[helpLanguage][kind]}
+                <select className="rounded bg-slate-800 p-2"
+                  value={kind === 'practice' ? language : helpLanguage}
+                  onChange={event => (kind === 'practice' ? setLanguage : setHelpLanguage)(event.target.value as LanguageCode)}>
+                  {languageCodes.map(code => <option key={code} value={code} lang={code}>{languages[code].label}</option>)}
+                </select>
+              </label>
+            ))}
           </div>
 
           {/* Step 1 */}

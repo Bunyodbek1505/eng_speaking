@@ -47,13 +47,14 @@ export function useLessonState() {
   const isStartingRef = useRef(false);
 
   // ── Start Lesson ──────────────────────────────────────────────
-  const startLesson = useCallback(async (config: LessonConfig): Promise<number> => {
+  const startLesson = useCallback(async (config: LessonConfig, useVoice: boolean): Promise<number> => {
     if (isStartingRef.current) return 0;
     isStartingRef.current = true;
 
     try {
       const result = await startLessonApi({
-        language: 'en',
+        language: config.language,
+        helpLanguage: config.helpLanguage,
         level: config.level,
         role: 'teacher',
         topic: config.topic,
@@ -66,7 +67,8 @@ export function useLessonState() {
       setPhase('lesson');
       setIsSending(false);
       isSendingRef.current = false;
-      setIsListening(true);
+      setIsListening(useVoice);
+      setShowTextInput(!useVoice);
 
       return config.duration * 60;
     } finally {
@@ -173,6 +175,7 @@ export function useLessonState() {
     settings,
     showTextInput,
     setIsListening,
+    setShowTextInput,
     setSettingsOpen,
     setSettings,
     setHelpOpen,

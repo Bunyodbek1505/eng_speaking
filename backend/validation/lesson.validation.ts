@@ -4,13 +4,16 @@
 import { z } from "zod";
 
 // ── Shared enums ──────────────────────────────────────────────
-const languageEnum = z.enum(["en", "ru"]);
+import { languageCodes } from "../config/lessonLanguages";
+
+const languageEnum = z.enum(languageCodes);
 const levelEnum = z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]);
 const roleEnum = z.enum(["teacher", "friend", "interviewer"]);
 
 // ── POST /api/lessons/start ───────────────────────────────────
 export const startLessonSchema = z.object({
   language: languageEnum,
+  helpLanguage: languageEnum.default("uz"),
   level: levelEnum,
   role: roleEnum,
   topic: z

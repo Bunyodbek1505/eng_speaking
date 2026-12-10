@@ -21,3 +21,9 @@ npm run build
 ```
 
 The backend test suite is small; add relevant tests when changing behaviour. Include a concise explanation of the change and the checks you ran. Keep changes focused and document user-visible or API changes.
+
+## Add or review a lesson language
+
+Add the language code, name, opening, fallback questions, example and learner hint in `backend/config/lessonLanguages.ts`. Add its native name, browser speech locale and translated controls in `front/src/pages/lessonPage/constants/languages.ts`. Update the API language list and README. Run `npm test` in backend and the build and lint scripts in front.
+
+Try the new language both as the practice language and as the help language for a different lesson. Use a topic in its own script, send a typed reply, request help and replay the tutor audio if the browser offers a suitable voice. In your PR, include the language pair, sample exchange and any wording a fluent speaker should review.
