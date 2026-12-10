@@ -40,14 +40,14 @@ export function LessonView({ lesson, timer, onEndLesson, onSendText }: LessonVie
 
         {/* Top bar */}
         <LessonHeader
-          confidence={93}
+          practiceLanguage={languages[lesson.lessonConfig?.language ?? 'en'].label}
           currentLevel={lesson.lessonConfig?.level ?? 'A2'}
           onSettingsOpen={() => lesson.setSettingsOpen(true)}
         />
 
         {/* Chat + Help Panel */}
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          <ChatArea locale={languages[lesson.lessonConfig?.language ?? 'en'].voice} messages={lesson.messages} isListening={lesson.isListening} />
+          <ChatArea helpLanguage={lesson.lessonConfig?.helpLanguage ?? 'uz'} onCoach={lesson.requestHelp} locale={languages[lesson.lessonConfig?.language ?? 'en'].voice} messages={lesson.messages} isListening={lesson.isListening} />
           <HelpPanel
             language={lesson.lessonConfig?.helpLanguage ?? 'uz'}
             open={lesson.helpOpen}

@@ -11,6 +11,7 @@ import { isDbConnected } from "../config/db";
 import {
   buildNormalMessages,
   buildHelpMessages,
+  buildCoachingMessages,
 } from "./promptBuilder.service";
 import {
   buildFallbackHelp,
@@ -19,7 +20,7 @@ import {
 } from "./fallbackLesson.service";
 import { UserModel } from "../models/user.model";
 import { AppError } from "../utils/errors";
-import type { StartLessonInput } from "../validation/lesson.validation";
+import type { HelpLessonInput, StartLessonInput } from "../validation/lesson.validation";
 
 // ─── Start ───────────────────────────────────────────────────
 
@@ -166,15 +167,29 @@ export interface HelpResult {
 export const sendHelp = async (
   userId: string,
   sessionId: string,
-  stuckOn?: string,
+  input: HelpLessonInput = {},
 ): Promise<HelpResult> => {
   const session = getValidSession(userId, sessionId);
 
+  if (input.action) {
+    if (input.action === "translate" && session.language === session.helpLanguage) {
+      return { helpText: input.text, mode: "help" };
+    }
+    const messages = buildCoachingMessages(session, input.action, input.text);
+    try {
+      const helpText = await generateReply(messages, { maxTokens: 480, coaching: true });
+      return { helpText, mode: "help" };
+    } catch {
+      throw new AppError("Language coaching is temporarily unavailable", 503, "COACHING_UNAVAILABLE");
+    }
+  }
+
+  const stuckOn = input.stuckOn;
   const messages = buildHelpMessages(session, stuckOn);
   let helpText: string;
 
   try {
-    helpText = await generateReply(messages, { maxTokens: 250 });
+    helpText = await generateReply(messages, { maxTokens: 250, coaching: true });
   } catch (error) {
     console.error("[lesson.service] Falling back to local help:", error);
     helpText = buildFallbackHelp(session, stuckOn);

@@ -76,7 +76,7 @@ export const helpController = async (
 
     const userId = req.user!.sub;
     const sessionId = req.params.sessionId as string;
-    const result = await sendHelp(userId, sessionId, parsed.data.stuckOn);
+    const result = await sendHelp(userId, sessionId, parsed.data);
     ok(res, result);
   } catch (err) {
     next(err);

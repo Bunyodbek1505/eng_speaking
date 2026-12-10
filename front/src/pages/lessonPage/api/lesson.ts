@@ -52,13 +52,15 @@ export async function sendMessageApi(
   return res.data.data;
 }
 
+export type CoachingRequest = { action: 'translate' | 'explain'; text: string };
+
 export async function sendHelpApi(
   sessionId: string,
-  stuckOn?: string,
+  request: CoachingRequest | { stuckOn?: string } = {},
 ): Promise<HelpResult> {
   const res = await http.post<{ ok: boolean; data: HelpResult }>(
     `lessons/${sessionId}/help`,
-    { stuckOn },
+    request,
     { timeout: 30_000 },
   );
   return res.data.data;

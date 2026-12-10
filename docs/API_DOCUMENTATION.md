@@ -172,7 +172,7 @@ Request:
 { "stuckOn": "What do you usually order?" }
 ```
 
-An omitted `stuckOn` is valid.
+An empty object requests general help. To translate a particular tutor reply, send `{"action":"translate","text":"차 한 잔 주세요."}`. Use `"explain"` to explain an expression at the lesson’s CEFR level. Both actions use the session’s help language and accept up to 4,000 characters. If the practice and help languages match, translation returns the original text. When the provider is unavailable, these two actions return HTTP 503 with code `COACHING_UNAVAILABLE`. General help retains its local fallback.
 
 Success: `200`
 

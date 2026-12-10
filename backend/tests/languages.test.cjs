@@ -33,3 +33,24 @@ for (const language of languageCodes) {
     }
   });
 }
+
+test('coaching uses the selected reply, language pair and learner level', () => {
+  const { buildCoachingMessages } = require('../dist/services/promptBuilder.service');
+  const { helpLessonSchema } = require('../dist/validation/lesson.validation');
+  const text = '차 한 잔 주세요.';
+  const session = { language: 'ko', helpLanguage: 'uz', level: 'A2' };
+  for (const action of ['translate', 'explain']) {
+    assert.ok(helpLessonSchema.safeParse({ action, text }).success);
+    const [task, material] = buildCoachingMessages(session, action, text);
+    assert.match(task.content, /Korean/);
+    assert.match(task.content, /Uzbek/);
+    assert.match(task.content, action === 'translate' ? /only the translation/ : /CEFR A2/);
+    assert.deepEqual(material, { role: 'user', content: text });
+  }
+  for (const request of [{}, { stuckOn: 'How do I order tea?' }]) {
+    assert.ok(helpLessonSchema.safeParse(request).success);
+  }
+  for (const request of [{ action: 'translate' }, { action: 'explain', text: ' ' }, { action: 'unknown', text }]) {
+    assert.equal(helpLessonSchema.safeParse(request).success, false);
+  }
+});

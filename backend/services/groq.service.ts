@@ -88,7 +88,7 @@ const sanitizeReply = (raw: string): string => {
 
 export const generateReply = async (
   messages: ChatMessage[],
-  opts?: { maxTokens?: number },
+  opts?: { maxTokens?: number; coaching?: boolean },
 ): Promise<string> => {
   try {
     const response = await groq.chat.completions.create({
@@ -97,10 +97,10 @@ export const generateReply = async (
       model: "llama-3.3-70b-versatile",
       messages,
       max_tokens: opts?.maxTokens ?? 120,
-      temperature: 0.55,
+      temperature: opts?.coaching ? 0.2 : 0.55,
       presence_penalty: 0.45,
       frequency_penalty: 0.55,
-      stop: [
+      stop: opts?.coaching ? undefined : [
         "Student:",
         "User:",
         "Human:",
@@ -117,8 +117,7 @@ export const generateReply = async (
     }
 
     // Post-process: strip any self-talk the model generated
-    const cleaned = sanitizeReply(raw);
-    return cleaned;
+    return opts?.coaching ? raw : sanitizeReply(raw);
   } catch (error) {
     console.error("[Groq] API Error:", error);
     throw error;

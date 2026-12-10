@@ -6,13 +6,18 @@ import { cn } from '@/lib/utils';
 import { speakText } from '../utils/speech';
 import type { ChatMessage } from '../types/lesson';
 
+import type { CoachingRequest } from '../api/lesson';
+import { languages, type LanguageCode } from '../constants/languages';
+
 interface ChatAreaProps {
+  helpLanguage: LanguageCode;
+  onCoach: (request: CoachingRequest) => void;
   locale: string;
   messages: ChatMessage[];
   isListening: boolean;
 }
 
-export function ChatArea({ messages, isListening, locale }: ChatAreaProps) {
+export function ChatArea({ messages, isListening, locale, helpLanguage, onCoach }: ChatAreaProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
 
@@ -73,11 +78,11 @@ export function ChatArea({ messages, isListening, locale }: ChatAreaProps) {
                     <Volume2 className="h-3 w-3" />
                     {playingId === msg.id ? 'Speaking…' : 'Listen'}
                   </button>
-                  <button className="rounded-md border border-slate-600 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white">
-                    Translate
+                  <button onClick={() => onCoach({ action: 'translate', text: msg.text })} className="rounded-md border border-slate-600 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white">
+                    {languages[helpLanguage].translate}
                   </button>
-                  <button className="rounded-md border border-slate-600 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white">
-                    Explanation
+                  <button onClick={() => onCoach({ action: 'explain', text: msg.text })} className="rounded-md border border-slate-600 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white">
+                    {languages[helpLanguage].explain}
                   </button>
                 </div>
               )}

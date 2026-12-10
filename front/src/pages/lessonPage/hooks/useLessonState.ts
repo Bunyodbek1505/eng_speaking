@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { DEFAULT_SETTINGS } from '../constants/lesson';
 import type { ChatMessage, LessonConfig, LessonSettings } from '../types/lesson';
 import {
+  type CoachingRequest,
   startLessonApi,
   sendMessageApi,
   sendHelpApi,
@@ -44,6 +45,7 @@ export function useLessonState() {
 
   const sessionIdRef = useRef<string | null>(null);
   const isSendingRef = useRef(false);
+  const helpRequestId = useRef(0);
   const isStartingRef = useRef(false);
 
   // ── Start Lesson ──────────────────────────────────────────────
@@ -113,19 +115,20 @@ export function useLessonState() {
   );
 
   // ── Request Help ──────────────────────────────────────────────
-  const requestHelp = useCallback(async () => {
+  const requestHelp = useCallback(async (request?: CoachingRequest) => {
     if (!sessionIdRef.current) return;
 
+    const id = ++helpRequestId.current;
     setHelpLoading(true);
     setHelpOpen(true);
 
     try {
-      const res = await sendHelpApi(sessionIdRef.current);
-      setHelpText(res.helpText);
+      const res = await sendHelpApi(sessionIdRef.current, request);
+      if (id === helpRequestId.current) setHelpText(res.helpText);
     } catch (err) {
-      setHelpText(`${getErrorMessage(err)}. Try again.`);
+      if (id === helpRequestId.current) setHelpText(`${getErrorMessage(err)}. Try again.`);
     } finally {
-      setHelpLoading(false);
+      if (id === helpRequestId.current) setHelpLoading(false);
     }
   }, []);
 
@@ -138,6 +141,8 @@ export function useLessonState() {
         /* fire & forget */
       }
     }
+    ++helpRequestId.current;
+    setHelpLoading(false);
     sessionIdRef.current = null;
     setPhase('select');
     setLessonConfig(null);

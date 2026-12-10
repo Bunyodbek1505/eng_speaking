@@ -46,7 +46,7 @@ If another open-source project uses the lesson API, you can share a public link 
 
 ## Try a language pair
 
-In New Lesson, choose the practice language and the language for Help independently. Enter a topic in your chosen language. Voice support varies by browser and device. If voice input is unavailable, use the text box. The language selectors and Help panel follow the help language; much of the surrounding interface is currently in English.
+In New Lesson, choose the practice language and the language for Help independently. Enter a topic in your chosen language. Under any tutor reply, choose Translate to read it in your help language or Explain to study one expression with an example at your CEFR level. Voice support varies by browser and device. If voice input is unavailable, use the text box. The language selectors and Help panel follow the help language; much of the surrounding interface is currently in English.
 
 To try Korean practice with Russian hints in the standalone client, set your development token as described above and run:
 

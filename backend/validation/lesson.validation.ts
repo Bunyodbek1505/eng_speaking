@@ -40,8 +40,9 @@ export const messageLessonSchema = z.object({
 export type MessageLessonInput = z.infer<typeof messageLessonSchema>;
 
 // ── POST /api/lessons/:sessionId/help ─────────────────────────
-export const helpLessonSchema = z.object({
-  stuckOn: z.string().max(500).optional(),
-});
+export const helpLessonSchema = z.union([
+  z.object({ action: z.enum(["translate", "explain"]), text: z.string().trim().min(1).max(4000) }),
+  z.object({ action: z.undefined().optional(), stuckOn: z.string().max(500).optional() }),
+]);
 
 export type HelpLessonInput = z.infer<typeof helpLessonSchema>;
