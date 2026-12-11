@@ -1,11 +1,9 @@
 import { lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { AuthLayout } from '@/layouts/AuthLayout';
 import { FullPageLoader } from '@/components/FullPageLoader';
-import { ProtectedRoute } from './ProtectedRoute';
+import { Navigate } from 'react-router-dom';
 
 const HomePage = lazy(() => import('@/pages/home'));
-const LoginPage = lazy(() => import('@/pages/login'));
 const LessonPage = lazy(() => import('@/pages/lessonPage'));
 const NotFoundPage = lazy(() => import('@/pages/not-found'));
 const ErrorPage = lazy(() => import('@/pages/errorPage'));
@@ -23,22 +21,12 @@ export const routes: RouteObject[] = [
     element: wrap(HomePage),
   },
 
-  // Auth routes
-  {
-    element: <AuthLayout />,
-    errorElement: <ErrorPage />,
-    children: [
-      {
-        path: '/login',
-        element: wrap(LoginPage),
-      },
-    ],
-  },
+  { path: '/login', element: <Navigate to='/lesson' replace /> },
 
-  // Lesson — protected
+  // Guest lesson
   {
     path: '/lesson',
-    element: <ProtectedRoute>{wrap(LessonPage)}</ProtectedRoute>,
+    element: wrap(LessonPage),
     errorElement: <ErrorPage />,
   },
 

@@ -1,3 +1,5 @@
+> Historical project notes. The current guest lesson setup and storage behavior are documented in the [README](../README.md) and [API reference](API_DOCUMENTATION.md).
+
 # AI Context — eng_speaking
 
 > **Audit baseline:** 2026-12-08, current local working tree based on commit `c476835` (`improve`). The working tree already contained uncommitted application changes during this audit; this documentation describes the code present in that working tree, not only `HEAD`.

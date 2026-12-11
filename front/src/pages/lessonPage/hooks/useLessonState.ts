@@ -43,6 +43,7 @@ export function useLessonState() {
   const [settings, setSettings] = useState<LessonSettings>(DEFAULT_SETTINGS);
   const [showTextInput, setShowTextInput] = useState(false);
 
+  const tokenRef = useRef('');
   const sessionIdRef = useRef<string | null>(null);
   const isSendingRef = useRef(false);
   const helpRequestId = useRef(0);
@@ -63,6 +64,7 @@ export function useLessonState() {
         durationMin: config.duration,
       });
 
+      tokenRef.current = result.lessonToken;
       sessionIdRef.current = result.sessionId;
       setLessonConfig(config);
       setMessages([{ id: nextId(), role: 'ai', text: result.opener }]);
@@ -88,7 +90,7 @@ export function useLessonState() {
       setMessages((prev) => [...prev, { id: nextId(), role: 'user', text }]);
 
       try {
-        const res = await sendMessageApi(sessionIdRef.current, text);
+        const res = await sendMessageApi(sessionIdRef.current, tokenRef.current, text);
         setMessages((prev) => [
           ...prev,
           { id: nextId(), role: 'ai', text: res.reply },
@@ -123,7 +125,7 @@ export function useLessonState() {
     setHelpOpen(true);
 
     try {
-      const res = await sendHelpApi(sessionIdRef.current, request);
+      const res = await sendHelpApi(sessionIdRef.current, tokenRef.current, request);
       if (id === helpRequestId.current) setHelpText(res.helpText);
     } catch (err) {
       if (id === helpRequestId.current) setHelpText(`${getErrorMessage(err)}. Try again.`);
@@ -136,13 +138,14 @@ export function useLessonState() {
   const endLesson = useCallback(async () => {
     if (sessionIdRef.current) {
       try {
-        await endLessonApi(sessionIdRef.current);
+        await endLessonApi(sessionIdRef.current, tokenRef.current);
       } catch {
         /* fire & forget */
       }
     }
     ++helpRequestId.current;
     setHelpLoading(false);
+    tokenRef.current = '';
     sessionIdRef.current = null;
     setPhase('select');
     setLessonConfig(null);

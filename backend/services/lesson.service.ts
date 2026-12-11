@@ -1,13 +1,8 @@
 // FILE: services/lesson.service.ts
-// Ephemeral lesson business logic.
-// All session data lives in MemoryStore — nothing written to DB
-// except lightweight lastLessonMeta on the User document.
-
 import { randomUUID } from "node:crypto";
 import { memoryStore, type SessionState } from "../utils/memoryStore.util";
 import { expiresAt } from "../utils/time.util";
 import { generateReply } from "./groq.service";
-import { isDbConnected } from "../config/db";
 import {
   buildNormalMessages,
   buildHelpMessages,
@@ -18,7 +13,6 @@ import {
   buildOpeningReply,
   buildFallbackReply,
 } from "./fallbackLesson.service";
-import { UserModel } from "../models/user.model";
 import { AppError } from "../utils/errors";
 import type { HelpLessonInput, StartLessonInput } from "../validation/lesson.validation";
 
@@ -26,20 +20,21 @@ import type { HelpLessonInput, StartLessonInput } from "../validation/lesson.val
 
 export interface StartResult {
   sessionId: string;
+  lessonToken: string;
   expiresAt: string;
   opener: string;
 }
 
 export const startLesson = async (
-  userId: string,
   input: StartLessonInput,
 ): Promise<StartResult> => {
   const sessionId = randomUUID();
+  const lessonToken = randomUUID();
   const expires = expiresAt(input.durationMin);
 
   const session: SessionState = {
     sessionId,
-    userId,
+    lessonToken,
     language: input.language,
     helpLanguage: input.helpLanguage,
     level: input.level,
@@ -54,23 +49,7 @@ export const startLesson = async (
   const opener = buildOpeningReply(session);
   memoryStore.pushTurn(sessionId, { sender: "ai", text: opener });
 
-  // Save lightweight meta to user (non-blocking, fire & forget)
-  if (isDbConnected()) {
-    UserModel.findByIdAndUpdate(userId, {
-      lastLessonMeta: {
-        level: input.level,
-        language: input.language,
-        role: input.role,
-        topic: input.topic,
-        durationMin: input.durationMin,
-        startedAt: new Date(),
-      },
-    }).catch((err: unknown) => {
-      console.error("[lesson.service] Failed to save lastLessonMeta:", err);
-    });
-  }
-
-  return { sessionId, expiresAt: expires.toISOString(), opener };
+  return { sessionId, lessonToken, expiresAt: expires.toISOString(), opener };
 };
 
 // ─── Token limits per level (shorter = more natural voice conversation) ──
@@ -107,11 +86,11 @@ export interface MessageResult {
 }
 
 export const sendMessage = async (
-  userId: string,
+  lessonToken: string,
   sessionId: string,
   text: string,
 ): Promise<MessageResult> => {
-  const session = getValidSession(userId, sessionId);
+  const session = getValidSession(lessonToken, sessionId);
 
   // Build prompt and call Groq — limit tokens based on level
   const maxTokens = getMaxTokensForLevel(session.level);
@@ -120,8 +99,7 @@ export const sendMessage = async (
 
   try {
     reply = await generateReply(messages, { maxTokens });
-  } catch (error) {
-    console.error("[lesson.service] Falling back to local reply:", error);
+  } catch {
     reply = buildFallbackReply(session, text);
   }
 
@@ -165,11 +143,11 @@ export interface HelpResult {
 }
 
 export const sendHelp = async (
-  userId: string,
+  lessonToken: string,
   sessionId: string,
   input: HelpLessonInput = {},
 ): Promise<HelpResult> => {
-  const session = getValidSession(userId, sessionId);
+  const session = getValidSession(lessonToken, sessionId);
 
   if (input.action) {
     if (input.action === "translate" && session.language === session.helpLanguage) {
@@ -190,8 +168,7 @@ export const sendHelp = async (
 
   try {
     helpText = await generateReply(messages, { maxTokens: 250, coaching: true });
-  } catch (error) {
-    console.error("[lesson.service] Falling back to local help:", error);
+  } catch {
     helpText = buildFallbackHelp(session, stuckOn);
   }
 
@@ -202,26 +179,18 @@ export const sendHelp = async (
 // ─── End ─────────────────────────────────────────────────────
 
 export const endLesson = async (
-  userId: string,
+  lessonToken: string,
   sessionId: string,
 ): Promise<void> => {
   const session = memoryStore.get(sessionId);
 
   // Only the session owner can end it (or it may already be gone)
-  if (session && session.userId !== userId) {
+  if (session && session.lessonToken !== lessonToken) {
     throw new AppError("Session does not belong to you", 403, "FORBIDDEN");
   }
 
   memoryStore.delete(sessionId);
 
-  // Optionally save lesson-end timestamp
-  if (isDbConnected()) {
-    UserModel.findByIdAndUpdate(userId, {
-      "lastLessonMeta.endedAt": new Date(),
-    }).catch((err: unknown) => {
-      console.error("[lesson.service] Failed to save endedAt:", err);
-    });
-  }
 };
 
 // ─── Helpers ─────────────────────────────────────────────────
@@ -230,14 +199,14 @@ export const endLesson = async (
  * Fetch session, verify ownership and expiry.
  * Throws AppError on failure.
  */
-const getValidSession = (userId: string, sessionId: string): SessionState => {
+const getValidSession = (lessonToken: string, sessionId: string): SessionState => {
   const session = memoryStore.get(sessionId);
 
   if (!session) {
     throw new AppError("Session not found", 404, "SESSION_NOT_FOUND");
   }
 
-  if (session.userId !== userId) {
+  if (session.lessonToken !== lessonToken) {
     throw new AppError("Session does not belong to you", 403, "FORBIDDEN");
   }
 

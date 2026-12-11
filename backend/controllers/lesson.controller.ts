@@ -29,8 +29,7 @@ export const startController = async (
       return;
     }
 
-    const userId = req.user!.sub;
-    const result = await startLesson(userId, parsed.data);
+    const result = await startLesson(parsed.data);
     ok(res, result, 201);
   } catch (err) {
     next(err);
@@ -51,9 +50,9 @@ export const messageController = async (
       return;
     }
 
-    const userId = req.user!.sub;
+    const token = req.headers.authorization?.match(/^Bearer ([^ ]+)$/)?.[1] ?? "";
     const sessionId = req.params.sessionId as string;
-    const result = await sendMessage(userId, sessionId, parsed.data.text);
+    const result = await sendMessage(token, sessionId, parsed.data.text);
     ok(res, result);
   } catch (err) {
     next(err);
@@ -74,9 +73,9 @@ export const helpController = async (
       return;
     }
 
-    const userId = req.user!.sub;
+    const token = req.headers.authorization?.match(/^Bearer ([^ ]+)$/)?.[1] ?? "";
     const sessionId = req.params.sessionId as string;
-    const result = await sendHelp(userId, sessionId, parsed.data);
+    const result = await sendHelp(token, sessionId, parsed.data);
     ok(res, result);
   } catch (err) {
     next(err);
@@ -90,9 +89,9 @@ export const endController = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const userId = req.user!.sub;
+    const token = req.headers.authorization?.match(/^Bearer ([^ ]+)$/)?.[1] ?? "";
     const sessionId = req.params.sessionId as string;
-    await endLesson(userId, sessionId);
+    await endLesson(token, sessionId);
     ok(res, null);
   } catch (err) {
     next(err);

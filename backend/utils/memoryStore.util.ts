@@ -11,7 +11,7 @@ export interface ContextTurn {
 
 export interface SessionState {
   sessionId: string;
-  userId: string;
+  lessonToken: string;
   language: LanguageCode;
   helpLanguage: LanguageCode;
   level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
@@ -34,7 +34,7 @@ class MemoryStore {
 
   constructor() {
     // Periodic cleanup of expired sessions
-    setInterval(() => this.purgeExpired(), CLEANUP_INTERVAL_MS);
+    setInterval(() => this.purgeExpired(), CLEANUP_INTERVAL_MS).unref();
   }
 
   /** Create / overwrite a session */

@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { errorHandler, AppError } = require('../dist/utils/errors');
-const { registerSchema } = require('../dist/validation/auth.schema');
 const { startLessonSchema, messageLessonSchema } = require('../dist/validation/lesson.validation');
 
 function response() {
@@ -25,8 +24,7 @@ test('intentional application errors retain their status and code', () => {
   assert.equal(res.body.error.code, 'FORBIDDEN');
 });
 
-test('authentication and lesson input validation reject malformed data', () => {
-  assert.equal(registerSchema.safeParse({ email: 'invalid', password: '123', name: '' }).success, false);
+test('lesson input validation reject malformed data', () => {
   assert.equal(startLessonSchema.safeParse({ language: 'en', level: 'A2', role: 'teacher', topic: 'Food', durationMin: 61 }).success, false);
   assert.equal(messageLessonSchema.safeParse({ text: 'a'.repeat(2001) }).success, false);
   assert.equal(messageLessonSchema.safeParse({ text: 'Hello' }).success, true);

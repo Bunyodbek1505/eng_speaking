@@ -1,3 +1,5 @@
+> Historical project notes. The current guest lesson setup and storage behavior are documented in the [README](../README.md) and [API reference](API_DOCUMENTATION.md).
+
 # Architecture
 
 ## System shape

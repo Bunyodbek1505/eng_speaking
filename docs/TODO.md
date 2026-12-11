@@ -1,3 +1,5 @@
+> Historical project notes. The current guest lesson setup and storage behavior are documented in the [README](../README.md) and [API reference](API_DOCUMENTATION.md).
+
 # Evidence-based TODOs
 
 Items below are recommendations derived from the current implementation, not claims that work is already planned or approved.

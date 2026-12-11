@@ -1,5 +1,5 @@
 // Run with Node.js 22.12+ against your own backend.
-const token = process.env.LESSON_TOKEN;
+let token;
 const base = new URL(process.env.LESSON_API_ORIGIN || 'http://127.0.0.1:5000');
 
 async function post(path, body = {}) {
@@ -7,7 +7,7 @@ async function post(path, body = {}) {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(30_000),
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    headers: { ...(token && { Authorization: 'Bearer ' + token }), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error('Lesson request failed with HTTP ' + response.status);
@@ -15,7 +15,6 @@ async function post(path, body = {}) {
 }
 
 async function run() {
-  if (!token) throw new Error('Set LESSON_TOKEN to a development account access token.');
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
   if (base.protocol !== 'https:' && !(local && base.protocol === 'http:')) {
     throw new Error('Use HTTPS or a loopback HTTP server.');
@@ -26,6 +25,7 @@ async function run() {
     helpLanguage: process.env.LESSON_HELP_LANGUAGE || 'uz',
     level: 'A2', role: 'teacher', durationMin: 5,
   });
+  token = session.lessonToken;
   const id = encodeURIComponent(session.sessionId);
   try {
     console.log(session.opener);

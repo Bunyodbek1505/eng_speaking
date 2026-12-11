@@ -26,20 +26,6 @@ export const errorHandler = (
     return;
   }
 
-  // Mongoose duplicate key
-  if (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code: number }).code === 11000
-  ) {
-    res.status(409).json({
-      ok: false,
-      error: { message: "Email already in use", code: "DUPLICATE_EMAIL" },
-    });
-    return;
-  }
-
   console.error("[ERROR]", err);
   res
     .status(500)

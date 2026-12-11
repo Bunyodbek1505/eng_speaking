@@ -10,7 +10,7 @@
 import Groq from "groq-sdk";
 import { env } from "../config/env";
 
-const groq = new Groq({ apiKey: env.GROQ_API_KEY });
+const groq = env.GROQ_API_KEY ? new Groq({ apiKey: env.GROQ_API_KEY, maxRetries: 0, timeout: 12000 }) : null;
 
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
@@ -64,16 +64,7 @@ const sanitizeReply = (raw: string): string => {
   //    plus at most one short follow-up sentence.
   const qCount = (text.match(/\?/g) || []).length;
   if (qCount >= 2) {
-    // Find the first question mark
-    const firstQ = text.indexOf("?");
-    // Look for a second question mark after the first
-    const secondQ = text.indexOf("?", firstQ + 1);
-    // Keep only up to the first question if the second question is far away
-    // (likely a new turn), or the text between them looks like a new speaker
-    const between = text.slice(firstQ + 1, secondQ);
-    if (between.length > 80 || /\n/.test(between)) {
-      text = text.slice(0, firstQ + 1).trim();
-    }
+    text = text.slice(0, text.indexOf("?") + 1).trim();
   }
 
   // 3. If after cleanup we have nothing, fall back to raw
@@ -91,6 +82,7 @@ export const generateReply = async (
   opts?: { maxTokens?: number; coaching?: boolean },
 ): Promise<string> => {
   try {
+    if (!groq) throw new Error("Groq is not configured");
     const response = await groq.chat.completions.create({
       // llama-3.3-70b-versatile follows system-prompt instructions reliably,
       // including strict level/vocabulary control (8b-instant often ignores them).
@@ -119,7 +111,7 @@ export const generateReply = async (
     // Post-process: strip any self-talk the model generated
     return opts?.coaching ? raw : sanitizeReply(raw);
   } catch (error) {
-    console.error("[Groq] API Error:", error);
+    // The caller handles provider outages or missing credentials.
     throw error;
   }
 };
